@@ -81,3 +81,11 @@ node tools/knowledge-check.mjs us-ot-audit
 
 - 內建為 2026 聯邦與 6 個代表州級法定底線；地方城市較高最低薪資或特殊業別（如 CA 速食／醫療）須由使用者直接於時薪欄輸入。
 - 下一步：待 `2026-12-26 13:41:21 (+08:00)` 冷卻到期後執行上述一鍵補推指令上線，並於 `webApps` 公開清單標記 `data-region="US"` 與 `Beta`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T09:28:13.438Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/us-ot-audit（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/us-ot-audit/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs us-ot-audit --sync --queue` 投遞至 `webApps` 待合批收錄。
