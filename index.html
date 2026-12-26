@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="FLSA & State Overtime Audit — audit weekly and daily US timecards, California 8h/12h/7th-day rules, meal penalties, and tip credit compliance locally offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="FLSA &amp; State Overtime Audit">
+  <meta property="og:description" content="Audit US weekly/daily timecards against federal FLSA, CA/NY/CO/NV/AK overtime rules, and tip credit compliance 100% locally.">
+  <title>FLSA &amp; State Overtime Audit</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./audit-engine.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="title-group">
+        <strong dir="ltr">FLSA &amp; State Overtime Audit</strong>
+        <small id="version" dir="ltr"><span id="releaseTag">v001 · Beta</span> <span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Rules" aria-haspopup="dialog">?</button>
+    </header>
+
+    <p class="scope-note">US Federal (FLSA) &amp; State Rules · 100% Local Offline Estimate · Not Legal Advice</p>
+
+    <div class="preset-bar" aria-label="Quick scenarios and actions">
+      <button id="sampleCaMeal" type="button" class="pill-btn">CA 10h×5 + Meal</button>
+      <button id="sampleTipped" type="button" class="pill-btn">Tipped $2.13 (46h)</button>
+      <button id="sampleCaSeventh" type="button" class="pill-btn">CA 7th-Day + Bonus</button>
+      <button id="fillStandard" type="button" class="pill-btn">8h × 5</button>
+      <button id="clearCard" type="button" class="pill-btn danger-ghost" data-text="clear">Clear</button>
+    </div>
+
+    <div class="workspace">
+      <section class="panel inputs-panel" aria-label="Pay rules and timecard">
+        <div class="card">
+          <div class="card-head">
+            <h2>Pay Rule &amp; Rates</h2>
+            <span id="ruleMinHint" class="muted-tag" dir="ltr">$16.90/hr floor</span>
+          </div>
+
+          <label class="field" for="jurisdiction">
+            <span>Jurisdiction</span>
+            <select id="jurisdiction" aria-label="Jurisdiction">
+              <option value="federal">Federal FLSA (Standard)</option>
+              <option value="ca">California (CA — 8h/12h/7th + Meals)</option>
+              <option value="ny_downstate">New York — NYC, Long Island &amp; Westchester</option>
+              <option value="ny_upstate">New York — Upstate (Remainder)</option>
+              <option value="co">Colorado (CO — 12h Daily / 40h Weekly)</option>
+              <option value="nv">Nevada (NV — 8h Daily if &lt; $18/hr)</option>
+              <option value="ak">Alaska (AK — 8h Daily / 40h Weekly)</option>
+            </select>
+          </label>
+
+          <div class="two-col">
+            <label class="field" for="baseRate">
+              <span id="rateLabel">Base Hourly Rate ($/hr)</span>
+              <input id="baseRate" type="number" min="0" max="10000" step="0.01" inputmode="decimal" value="20">
+            </label>
+
+            <label class="field toggle-field" for="tippedToggle">
+              <span>Tipped Role</span>
+              <span class="switch-row">
+                <input id="tippedToggle" type="checkbox">
+                <span class="switch-label">Apply tip credit rules</span>
+              </span>
+            </label>
+          </div>
+
+          <div id="tippedFields" class="tipped-box" hidden>
+            <label class="field" for="tipsInput">
+              <span>Weekly Tips Reported ($)</span>
+              <input id="tipsInput" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="0">
+            </label>
+            <p id="tipRuleHint" class="inline-hint"></p>
+          </div>
+
+          <div class="two-col">
+            <label class="field" for="bonusInput">
+              <span>Non-Discretionary Bonus ($)</span>
+              <input id="bonusInput" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="0">
+            </label>
+            <label class="field" for="paidInput">
+              <span>Paystub Wages Paid ($)</span>
+              <input id="paidInput" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="Optional">
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Weekly Timecard (Mon–Sun)</h2>
+            <span id="totalHoursHead" class="muted-tag" dir="ltr">40h total</span>
+          </div>
+
+          <div id="timecardGrid" class="timecard-grid">
+            <div class="day-row">
+              <label class="day-name" for="dayHours0">Mon</label>
+              <input id="dayHours0" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Monday hours">
+              <button id="mealBtn0" class="meal-btn" type="button" aria-label="Monday missed meal penalties">0 meals</button>
+            </div>
+            <div class="day-row">
+              <label class="day-name" for="dayHours1">Tue</label>
+              <input id="dayHours1" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Tuesday hours">
+              <button id="mealBtn1" class="meal-btn" type="button" aria-label="Tuesday missed meal penalties">0 meals</button>
+            </div>
+            <div class="day-row">
+              <label class="day-name" for="dayHours2">Wed</label>
+              <input id="dayHours2" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Wednesday hours">
+              <button id="mealBtn2" class="meal-btn" type="button" aria-label="Wednesday missed meal penalties">0 meals</button>
+            </div>
+            <div class="day-row">
+              <label class="day-name" for="dayHours3">Thu</label>
+              <input id="dayHours3" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Thursday hours">
+              <button id="mealBtn3" class="meal-btn" type="button" aria-label="Thursday missed meal penalties">0 meals</button>
+            </div>
+            <div class="day-row">
+              <label class="day-name" for="dayHours4">Fri</label>
+              <input id="dayHours4" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Friday hours">
+              <button id="mealBtn4" class="meal-btn" type="button" aria-label="Friday missed meal penalties">0 meals</button>
+            </div>
+            <div class="day-row">
+              <label class="day-name" for="dayHours5">Sat</label>
+              <input id="dayHours5" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="0" aria-label="Saturday hours">
+              <button id="mealBtn5" class="meal-btn" type="button" aria-label="Saturday missed meal penalties">0 meals</button>
+            </div>
+            <div class="day-row">
+              <label class="day-name" for="dayHours6">Sun</label>
+              <input id="dayHours6" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="0" aria-label="Sunday hours">
+              <button id="mealBtn6" class="meal-btn" type="button" aria-label="Sunday missed meal penalties">0 meals</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel result-panel" aria-label="Audit findings">
+        <div class="card result-card">
+          <div class="card-head">
+            <span class="result-label">Lawful Employer Wages Due</span>
+            <span id="auditStatus" class="status-pill">Estimate</span>
+          </div>
+
+          <output id="lawfulDue" class="hero-amount" dir="ltr">$800.00</output>
+
+          <div id="deltaRow" class="delta-banner" hidden>
+            <span id="deltaLabel">Audit Difference</span>
+            <strong id="auditDelta" dir="ltr">$0.00</strong>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-cell">
+              <span class="metric-label">Regular / OT Hours</span>
+              <strong id="outHours" class="metric-val" dir="ltr">40h / 0h</strong>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Regular Rate</span>
+              <strong id="outRegRate" class="metric-val" dir="ltr">$20.00/hr</strong>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">1.5× / 2.0× Premium</span>
+              <strong id="outOtPay" class="metric-val" dir="ltr">$0.00</strong>
+            </div>
+            <div class="metric-cell">
+              <span id="extraLabel" class="metric-label">Penalties / Make-Up</span>
+              <strong id="outExtras" class="metric-val" dir="ltr">$0.00</strong>
+            </div>
+          </div>
+
+          <ul id="flagsList" class="flags-list" aria-live="polite"></ul>
+
+          <div class="action-row">
+            <button id="copyAudit" type="button" class="primary-btn">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Copy Audit Summary</span>
+            </button>
+            <button id="shareLink" type="button" class="secondary-btn">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <span>Share Scenario</span>
+            </button>
+          </div>
+
+          <p class="disclaimer">For local estimation only — not formal legal or tax advice. Verify against paystubs and local city/county wage orders.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <h3>How to audit a week</h3>
+    <p><strong>1. Pick your jurisdiction and rate.</strong> Choose Federal FLSA or a strict state rule, enter your hourly cash rate, and toggle <strong>Tipped Role</strong> if tips apply.</p>
+    <p><strong>2. Fill Mon–Sun hours.</strong> In California, tap the <strong>meal button</strong> beside any day where a meal break was missed, cut short, or taken late (cycles 0 → 1 → 2 penalties).</p>
+    <p><strong>3. Check hidden shortfalls.</strong> Enter any <strong>non-discretionary bonus</strong> (which raises the overtime regular rate) and optional <strong>paystub wages paid</strong> to spot exact underpayments.</p>
+
+    <h3>2026 Statutory Baselines &amp; Disclaimer</h3>
+    <p><strong>Federal FLSA (29 U.S.C. §§ 203(m), 207; 29 CFR §§ 531.60, 778.209):</strong> $7.25/hr floor, $2.13/hr tipped min cash ($5.12 max credit), 1.5× over 40h. Tipped OT cash rate uses <strong>1.5× full regular rate minus tip credit</strong> ($5.755/hr at $7.25), never 1.5× $2.13.</p>
+    <p><strong>California (Lab. Code §§ 351, 510, 1182.12, 226.7; Ferra v. Loews):</strong> $16.90/hr 2026 statewide floor, <strong>$0 tip credit</strong>, daily 1.5× (&gt;8h–12h) &amp; 2.0× (&gt;12h), non-pyramiding weekly 1.5× (&gt;40 straight-time hrs), 7th consecutive day (8h @ 1.5×, &gt;8h @ 2.0× unless ≤30h/wk and ≤6h/day), plus 1h regular-rate meal penalty.</p>
+    <p><strong>NY / CO / NV / AK:</strong> NY Hospitality Food Service (12 NYCRR § 146: $17.00/$11.35 NYC/LI/West., $16.00/$10.70 Upstate); CO COMPS Order ($15.16/$12.14, greater of &gt;12h/day or &gt;40h/wk); NV NRS 608.018 ($12.00 floor, daily &gt;8h OT if &lt; $18.00/hr, $0 credit); AK AS 23.10.060 ($14.00 eff. Jul 1, 2026, daily &gt;8h &amp; weekly &gt;40h, $0 credit).</p>
+    <p><strong>Disclaimer:</strong> All calculations run 100% locally in your browser for estimation only and do not constitute formal legal, payroll, or tax advice. Local city/county minimum wages (e.g., SF, LA, Seattle, Denver) or higher sector floors (e.g., CA fast food/healthcare) are not auto-applied unless entered as your rate.</p>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="us-ot-audit.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=us-ot-audit&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoClear" type="button" class="toast-undo" hidden>Undo</button>
+  </div>
+</body>
+</html>
