@@ -1,0 +1,1956 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="FLSA & State Overtime Audit — audit weekly and daily US timecards, California 8h/12h/7th-day rules, meal penalties, and tip credit compliance locally offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="FLSA &amp; State Overtime Audit">
+  <meta property="og:description" content="Audit US weekly/daily timecards against federal FLSA, CA/NY/CO/NV/AK overtime rules, and tip credit compliance 100% locally.">
+  <title>FLSA &amp; State Overtime Audit</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #2c382f;
+  --muted: #58635a;
+  --accent: #345747;
+  --accent-ink: #ffffff;
+  --warn: #9e3b24;
+  --warn-bg: #fcf2ef;
+  --ok-bg: #eef4ef;
+  --line: #dcd9ce;
+  --chip: #e5e5dc;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(32px, 5svh, 56px); }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 20px; }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+}
+
+main {
+  width: min(100%, 64rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.title-group strong {
+  font-size: clamp(1.06rem, 2.4vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.title-group small {
+  font-size: 0.85rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.byline {
+  color: var(--muted);
+}
+
+.scope-note {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--chip);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:active { filter: brightness(0.92); }
+:focus-visible { outline: 3px solid #246454; outline-offset: 2px; }
+
+#help {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-weight: 700;
+  border-radius: 50%;
+}
+
+.preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pill-btn {
+  font-size: 0.88rem;
+  padding: 8px 12px;
+  min-height: 44px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.danger-ghost {
+  margin-inline-start: auto;
+  color: var(--warn);
+  background: transparent;
+  border: 1px solid var(--line);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+@media (min-width: 880px) {
+  .workspace {
+    grid-template-columns: 1.08fr 0.92fr;
+    gap: 16px;
+  }
+  .result-panel {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.muted-tag {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.88rem;
+  min-width: 0;
+}
+
+.field > span:first-child {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.field select,
+.field input[type="number"] {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 8px 10px;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 480px) {
+  .two-col {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.toggle-field {
+  justify-content: flex-end;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.switch-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin: 0;
+}
+
+.switch-label {
+  font-size: 0.94rem;
+  color: var(--ink);
+}
+
+.tipped-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tipped-box[hidden] { display: none; }
+
+.inline-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.timecard-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.day-row {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.day-name {
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+
+.day-hours {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 8px 10px;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.meal-btn {
+  min-width: 84px;
+  min-height: 44px;
+  font-size: 0.86rem;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.meal-btn[data-active="true"] {
+  background: var(--warn-bg);
+  border-color: var(--warn);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.meal-btn[hidden] { display: none; }
+
+.result-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.status-pill[data-status="underpaid"],
+.status-pill[data-status="warning"] {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.status-pill[data-status="compliant"] {
+  background: var(--ok-bg);
+  color: var(--accent);
+}
+
+.hero-amount {
+  display: block;
+  font-size: clamp(2.1rem, 6vw, 3rem);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.delta-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.delta-banner[hidden] { display: none; }
+.delta-banner[data-status="underpaid"] {
+  background: var(--warn-bg);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.delta-banner[data-status="compliant"] {
+  background: var(--ok-bg);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.metric-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metric-label {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.metric-val {
+  font-size: 0.96rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.flags-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.flags-list li {
+  font-size: 0.88rem;
+  line-height: 1.45;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border-inline-start: 3px solid var(--muted);
+}
+
+.flags-list li[data-severity="warn"] {
+  background: var(--warn-bg);
+  border-inline-start-color: var(--warn);
+  color: #6b2413;
+}
+
+.flags-list li[data-severity="ok"] {
+  background: var(--ok-bg);
+  border-inline-start-color: var(--accent);
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.primary-btn {
+  flex: 1 1 11rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.secondary-btn {
+  flex: 1 1 9rem;
+  background: var(--chip);
+  color: var(--ink);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-icon {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+/* Help dialog & shared webapp-kit chrome */
+dialog {
+  color: inherit;
+  width: min(92vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+dialog::backdrop { background: #262d294d; }
+
+dialog form {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+h2 { margin: 0; }
+h3 { margin: 1.1rem 0 0.25rem; font-size: 0.98rem; }
+p { margin-top: 0.25rem; }
+
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  border-top: 1px solid #d3d3c9;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  font-size: 0.92rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+footer a, summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--chip);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line, #d3d3c9);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line, #d3d3c9);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: var(--chip);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 26rem);
+  display: none;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+#toast:popover-open,
+#toast.show {
+  display: inline-flex;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.toast-undo {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.toast-undo[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="title-group">
+        <strong dir="ltr">FLSA &amp; State Overtime Audit</strong>
+        <small id="version" dir="ltr"><span id="releaseTag">v001 · Beta</span> <span class="byline">by TaiOne</span></small>
+      </div>
+      <button id="help" type="button" aria-label="Help &amp; Rules" aria-haspopup="dialog">?</button>
+    </header>
+
+    <p class="scope-note">US Federal (FLSA) &amp; State Rules · 100% Local Offline Estimate · Not Legal Advice</p>
+
+    <div class="preset-bar" aria-label="Quick scenarios and actions">
+      <button id="sampleCaMeal" type="button" class="pill-btn">CA 10h×5 + Meal</button>
+      <button id="sampleTipped" type="button" class="pill-btn">Tipped $2.13 (46h)</button>
+      <button id="sampleCaSeventh" type="button" class="pill-btn">CA 7th-Day + Bonus</button>
+      <button id="fillStandard" type="button" class="pill-btn">8h × 5</button>
+      <button id="clearCard" type="button" class="pill-btn danger-ghost" data-text="clear">Clear</button>
+    </div>
+
+    <div class="workspace">
+      <section class="panel inputs-panel" aria-label="Pay rules and timecard">
+        <div class="card">
+          <div class="card-head">
+            <h2>Pay Rule &amp; Rates</h2>
+            <span id="ruleMinHint" class="muted-tag" dir="ltr">$16.90/hr floor</span>
+          </div>
+
+          <label class="field" for="jurisdiction">
+            <span>Jurisdiction</span>
+            <select id="jurisdiction" aria-label="Jurisdiction">
+              <option value="federal">Federal FLSA (Standard)</option>
+              <option value="ca">California (CA — 8h/12h/7th + Meals)</option>
+              <option value="ny_downstate">New York — NYC, Long Island &amp; Westchester</option>
+              <option value="ny_upstate">New York — Upstate (Remainder)</option>
+              <option value="co">Colorado (CO — 12h Daily / 40h Weekly)</option>
+              <option value="nv">Nevada (NV — 8h Daily if &lt; $18/hr)</option>
+              <option value="ak">Alaska (AK — 8h Daily / 40h Weekly)</option>
+            </select>
+          </label>
+
+          <div class="two-col">
+            <label class="field" for="baseRate">
+              <span id="rateLabel">Base Hourly Rate ($/hr)</span>
+              <input id="baseRate" type="number" min="0" max="10000" step="0.01" inputmode="decimal" value="20">
+            </label>
+
+            <label class="field toggle-field" for="tippedToggle">
+              <span>Tipped Role</span>
+              <span class="switch-row">
+                <input id="tippedToggle" type="checkbox">
+                <span class="switch-label">Apply tip credit rules</span>
+              </span>
+            </label>
+          </div>
+
+          <div id="tippedFields" class="tipped-box" hidden>
+            <label class="field" for="tipsInput">
+              <span>Weekly Tips Reported ($)</span>
+              <input id="tipsInput" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="0">
+            </label>
+            <p id="tipRuleHint" class="inline-hint"></p>
+          </div>
+
+          <div class="two-col">
+            <label class="field" for="bonusInput">
+              <span>Non-Discretionary Bonus ($)</span>
+              <input id="bonusInput" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="0">
+            </label>
+            <label class="field" for="paidInput">
+              <span>Paystub Wages Paid ($)</span>
+              <input id="paidInput" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="Optional">
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Weekly Timecard (Mon–Sun)</h2>
+            <span id="totalHoursHead" class="muted-tag" dir="ltr">40h total</span>
+          </div>
+
+          <div id="timecardGrid" class="timecard-grid">
+            <div class="day-row">
+              <label class="day-name" for="dayHours0">Mon</label>
+              <input id="dayHours0" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Monday hours">
+              <button id="mealBtn0" class="meal-btn" type="button" aria-label="Monday missed meal penalties">0 meals</button>
+            </div>
+            <div class="day-row">
+              <label class="day-name" for="dayHours1">Tue</label>
+              <input id="dayHours1" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Tuesday hours">
+              <button id="mealBtn1" class="meal-btn" type="button" aria-label="Tuesday missed meal penalties">0 meals</button>
+            </div>
+            <div class="day-row">
+              <label class="day-name" for="dayHours2">Wed</label>
+              <input id="dayHours2" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Wednesday hours">
+              <button id="mealBtn2" class="meal-btn" type="button" aria-label="Wednesday missed meal penalties">0 meals</button>
+            </div>
+            <div class="day-row">
+              <label class="day-name" for="dayHours3">Thu</label>
+              <input id="dayHours3" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Thursday hours">
+              <button id="mealBtn3" class="meal-btn" type="button" aria-label="Thursday missed meal penalties">0 meals</button>
+            </div>
+            <div class="day-row">
+              <label class="day-name" for="dayHours4">Fri</label>
+              <input id="dayHours4" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Friday hours">
+              <button id="mealBtn4" class="meal-btn" type="button" aria-label="Friday missed meal penalties">0 meals</button>
+            </div>
+            <div class="day-row">
+              <label class="day-name" for="dayHours5">Sat</label>
+              <input id="dayHours5" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="0" aria-label="Saturday hours">
+              <button id="mealBtn5" class="meal-btn" type="button" aria-label="Saturday missed meal penalties">0 meals</button>
+            </div>
+            <div class="day-row">
+              <label class="day-name" for="dayHours6">Sun</label>
+              <input id="dayHours6" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="0" aria-label="Sunday hours">
+              <button id="mealBtn6" class="meal-btn" type="button" aria-label="Sunday missed meal penalties">0 meals</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel result-panel" aria-label="Audit findings">
+        <div class="card result-card">
+          <div class="card-head">
+            <span class="result-label">Lawful Employer Wages Due</span>
+            <span id="auditStatus" class="status-pill">Estimate</span>
+          </div>
+
+          <output id="lawfulDue" class="hero-amount" dir="ltr">$800.00</output>
+
+          <div id="deltaRow" class="delta-banner" hidden>
+            <span id="deltaLabel">Audit Difference</span>
+            <strong id="auditDelta" dir="ltr">$0.00</strong>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-cell">
+              <span class="metric-label">Regular / OT Hours</span>
+              <strong id="outHours" class="metric-val" dir="ltr">40h / 0h</strong>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Regular Rate</span>
+              <strong id="outRegRate" class="metric-val" dir="ltr">$20.00/hr</strong>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">1.5× / 2.0× Premium</span>
+              <strong id="outOtPay" class="metric-val" dir="ltr">$0.00</strong>
+            </div>
+            <div class="metric-cell">
+              <span id="extraLabel" class="metric-label">Penalties / Make-Up</span>
+              <strong id="outExtras" class="metric-val" dir="ltr">$0.00</strong>
+            </div>
+          </div>
+
+          <ul id="flagsList" class="flags-list" aria-live="polite"></ul>
+
+          <div class="action-row">
+            <button id="copyAudit" type="button" class="primary-btn">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Copy Audit Summary</span>
+            </button>
+            <button id="shareLink" type="button" class="secondary-btn">
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <span>Share Scenario</span>
+            </button>
+          </div>
+
+          <p class="disclaimer">For local estimation only — not formal legal or tax advice. Verify against paystubs and local city/county wage orders.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <h3>How to audit a week</h3>
+    <p><strong>1. Pick your jurisdiction and rate.</strong> Choose Federal FLSA or a strict state rule, enter your hourly cash rate, and toggle <strong>Tipped Role</strong> if tips apply.</p>
+    <p><strong>2. Fill Mon–Sun hours.</strong> In California, tap the <strong>meal button</strong> beside any day where a meal break was missed, cut short, or taken late (cycles 0 → 1 → 2 penalties).</p>
+    <p><strong>3. Check hidden shortfalls.</strong> Enter any <strong>non-discretionary bonus</strong> (which raises the overtime regular rate) and optional <strong>paystub wages paid</strong> to spot exact underpayments.</p>
+
+    <h3>2026 Statutory Baselines &amp; Disclaimer</h3>
+    <p><strong>Federal FLSA (29 U.S.C. §§ 203(m), 207; 29 CFR §§ 531.60, 778.209):</strong> $7.25/hr floor, $2.13/hr tipped min cash ($5.12 max credit), 1.5× over 40h. Tipped OT cash rate uses <strong>1.5× full regular rate minus tip credit</strong> ($5.755/hr at $7.25), never 1.5× $2.13.</p>
+    <p><strong>California (Lab. Code §§ 351, 510, 1182.12, 226.7; Ferra v. Loews):</strong> $16.90/hr 2026 statewide floor, <strong>$0 tip credit</strong>, daily 1.5× (&gt;8h–12h) &amp; 2.0× (&gt;12h), non-pyramiding weekly 1.5× (&gt;40 straight-time hrs), 7th consecutive day (8h @ 1.5×, &gt;8h @ 2.0× unless ≤30h/wk and ≤6h/day), plus 1h regular-rate meal penalty.</p>
+    <p><strong>NY / CO / NV / AK:</strong> NY Hospitality Food Service (12 NYCRR § 146: $17.00/$11.35 NYC/LI/West., $16.00/$10.70 Upstate); CO COMPS Order ($15.16/$12.14, greater of &gt;12h/day or &gt;40h/wk); NV NRS 608.018 ($12.00 floor, daily &gt;8h OT if &lt; $18.00/hr, $0 credit); AK AS 23.10.060 ($14.00 eff. Jul 1, 2026, daily &gt;8h &amp; weekly &gt;40h, $0 credit).</p>
+    <p><strong>Disclaimer:</strong> All calculations run 100% locally in your browser for estimation only and do not constitute formal legal, payroll, or tax advice. Local city/county minimum wages (e.g., SF, LA, Seattle, Denver) or higher sector floors (e.g., CA fast food/healthcare) are not auto-applied unless entered as your rate.</p>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=us-ot-audit&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoClear" type="button" class="toast-undo" hidden>Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// Region-locked US (en-US) Beta: UI uses US English only.
+// Public directory localization remains complete in tools/directory-names.json.
+const messages = {
+  "en": {
+    "name": "English (US)",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Rules",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  }
+};
+
+function matchLanguage(value) {
+  if (typeof value !== 'string') return null;
+  const norm = value.trim().toLowerCase();
+  return norm === 'en' || norm.startsWith('en-') ? 'en' : null;
+}
+
+function detectLanguage() {
+  return 'en';
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { messages, matchLanguage, detectLanguage };
+}
+</script>
+<script>
+'use strict';
+
+/**
+ * Pure US Federal FLSA & State Overtime + Tip Credit Audit Engine (2026 baselines).
+ * Zero DOM dependencies — runs identically in browser, offline.html, and Node tests.
+ */
+const US_OT_DAYS = Object.freeze(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
+
+const US_OT_JURISDICTIONS = Object.freeze({
+  federal: {
+    id: 'federal',
+    name: 'Federal FLSA (Standard)',
+    shortName: 'Federal FLSA',
+    minWage: 7.25,
+    minCashTipped: 2.13,
+    maxTipCredit: 5.12,
+    weeklyOT: 40,
+    dailyOT: null,
+    dailyDT: null,
+    seventhDay: false,
+    mealPenalty: false,
+    dailyOTRateCap: null,
+    citation: '29 U.S.C. §§ 203(m), 207; 29 CFR §§ 531.60, 778.209'
+  },
+  ca: {
+    id: 'ca',
+    name: 'California (CA — 8h/12h/7th-Day + Meals)',
+    shortName: 'California (CA)',
+    minWage: 16.90,
+    minCashTipped: 16.90,
+    maxTipCredit: 0,
+    weeklyOT: 40,
+    dailyOT: 8,
+    dailyDT: 12,
+    seventhDay: true,
+    mealPenalty: true,
+    dailyOTRateCap: null,
+    citation: 'CA Lab. Code §§ 351, 510, 1182.12 (2026), 226.7; Ferra v. Loews'
+  },
+  ny_downstate: {
+    id: 'ny_downstate',
+    name: 'New York — NYC, Long Island & Westchester',
+    shortName: 'NY (NYC/LI/West.)',
+    minWage: 17.00,
+    minCashTipped: 11.35,
+    maxTipCredit: 5.65,
+    weeklyOT: 40,
+    dailyOT: null,
+    dailyDT: null,
+    seventhDay: false,
+    mealPenalty: false,
+    dailyOTRateCap: null,
+    citation: 'NY Labor Law § 652; 12 NYCRR § 146 (2026 Hospitality Food Service)'
+  },
+  ny_upstate: {
+    id: 'ny_upstate',
+    name: 'New York — Upstate (Remainder of NY)',
+    shortName: 'NY (Upstate)',
+    minWage: 16.00,
+    minCashTipped: 10.70,
+    maxTipCredit: 5.30,
+    weeklyOT: 40,
+    dailyOT: null,
+    dailyDT: null,
+    seventhDay: false,
+    mealPenalty: false,
+    dailyOTRateCap: null,
+    citation: 'NY Labor Law § 652; 12 NYCRR § 146 (2026 Hospitality Food Service)'
+  },
+  co: {
+    id: 'co',
+    name: 'Colorado (CO — 12h Daily / 40h Weekly)',
+    shortName: 'Colorado (CO)',
+    minWage: 15.16,
+    minCashTipped: 12.14,
+    maxTipCredit: 3.02,
+    weeklyOT: 40,
+    dailyOT: 12,
+    dailyDT: null,
+    seventhDay: false,
+    mealPenalty: false,
+    dailyOTRateCap: null,
+    citation: 'CO COMPS Order #39 (2026 baseline)'
+  },
+  nv: {
+    id: 'nv',
+    name: 'Nevada (NV — 8h Daily if < $18/hr)',
+    shortName: 'Nevada (NV)',
+    minWage: 12.00,
+    minCashTipped: 12.00,
+    maxTipCredit: 0,
+    weeklyOT: 40,
+    dailyOT: 8,
+    dailyDT: null,
+    seventhDay: false,
+    mealPenalty: false,
+    dailyOTRateCap: 18.00,
+    citation: 'NRS 608.016, 608.018 (2026 $12.00 floor; 1.5x = $18.00)'
+  },
+  ak: {
+    id: 'ak',
+    name: 'Alaska (AK — 8h Daily / 40h Weekly)',
+    shortName: 'Alaska (AK)',
+    minWage: 14.00,
+    minCashTipped: 14.00,
+    maxTipCredit: 0,
+    weeklyOT: 40,
+    dailyOT: 8,
+    dailyDT: null,
+    seventhDay: false,
+    mealPenalty: false,
+    dailyOTRateCap: null,
+    citation: 'AS 23.10.060, 23.10.065 (Eff. Jul 1, 2026 $14.00 floor)'
+  }
+});
+
+const US_OT_SAMPLES = Object.freeze({
+  ca_meal: {
+    id: 'ca_meal',
+    label: 'CA 10h×5 + Missed Meal',
+    jurisdiction: 'ca',
+    baseRate: 20,
+    tipped: false,
+    tips: 0,
+    bonus: 0,
+    paidGross: 1000,
+    hours: [10, 10, 10, 10, 10, 0, 0],
+    meals: [1, 0, 0, 0, 0, 0, 0]
+  },
+  tipped_trap: {
+    id: 'tipped_trap',
+    label: 'Tipped $2.13 (46h)',
+    jurisdiction: 'federal',
+    baseRate: 2.13,
+    tipped: true,
+    tips: 180,
+    bonus: 0,
+    paidGross: 104.37,
+    hours: [8, 8, 10, 10, 10, 0, 0],
+    meals: [0, 0, 0, 0, 0, 0, 0]
+  },
+  ca_seventh_bonus: {
+    id: 'ca_seventh_bonus',
+    label: 'CA 7th-Day + Bonus',
+    jurisdiction: 'ca',
+    baseRate: 22,
+    tipped: false,
+    tips: 0,
+    bonus: 150,
+    paidGross: 1200,
+    hours: [6, 6, 6, 6, 6, 8, 10],
+    meals: [0, 0, 0, 0, 0, 0, 1]
+  }
+});
+
+function sanitizeNumber(value, min = 0, max = 1000000) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return min;
+  return Math.max(min, Math.min(max, n));
+}
+
+function roundCents(value) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function formatMoney(value) {
+  const v = roundCents(value);
+  const abs = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return v < 0 ? '-$' + abs : '$' + abs;
+}
+
+function formatHours(value) {
+  const rounded = Math.round(value * 100) / 100;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(/0$/, '');
+}
+
+function normalizeInput(raw = {}) {
+  const rule = US_OT_JURISDICTIONS[raw.jurisdiction] || US_OT_JURISDICTIONS.ca;
+  const tipped = Boolean(raw.tipped);
+  const defaultRate = tipped ? rule.minCashTipped : Math.max(20, rule.minWage);
+  const baseRate = raw.baseRate === undefined || raw.baseRate === null || raw.baseRate === ''
+    ? defaultRate
+    : sanitizeNumber(raw.baseRate, 0, 10000);
+  const tips = tipped ? sanitizeNumber(raw.tips, 0, 1000000) : 0;
+  const bonus = sanitizeNumber(raw.bonus, 0, 1000000);
+  const hasPaidGross = raw.paidGross !== '' && raw.paidGross !== null && raw.paidGross !== undefined &&
+    Number.isFinite(Number(raw.paidGross)) && Number(raw.paidGross) >= 0;
+  const paidGross = hasPaidGross ? sanitizeNumber(raw.paidGross, 0, 10000000) : null;
+
+  const hours = US_OT_DAYS.map((_, idx) =>
+    sanitizeNumber(Array.isArray(raw.hours) ? raw.hours[idx] : 0, 0, 24)
+  );
+  const meals = US_OT_DAYS.map((_, idx) =>
+    rule.mealPenalty ? Math.trunc(sanitizeNumber(Array.isArray(raw.meals) ? raw.meals[idx] : 0, 0, 2)) : 0
+  );
+
+  return { jurisdiction: rule.id, baseRate, tipped, tips, bonus, paidGross, hours, meals };
+}
+
+function auditTimecard(rawInput = {}) {
+  const input = normalizeInput(rawInput);
+  const rule = US_OT_JURISDICTIONS[input.jurisdiction];
+  const flags = [];
+
+  const totalHours = input.hours.reduce((sum, h) => sum + h, 0);
+  const activeDays = input.hours.filter(h => h > 0).length;
+  const maxDayHours = Math.max(0, ...input.hours);
+  const mealPenaltyCount = rule.mealPenalty ? input.meals.reduce((sum, m) => sum + m, 0) : 0;
+
+  // Determine applicable base wage floor & tip credit compliance first
+  let effectiveBaseRate = input.baseRate;
+  let minCashRequired = input.tipped ? rule.minCashTipped : rule.minWage;
+  let tipCreditClaimedPerHr = 0;
+  let illegalTipCreditShortfall = 0;
+  let minWageShortfall = 0;
+  let fullHourlyRate = input.baseRate;
+
+  if (input.tipped) {
+    if (input.baseRate < minCashRequired && totalHours > 0) {
+      illegalTipCreditShortfall = (minCashRequired - input.baseRate) * totalHours;
+      if (rule.maxTipCredit === 0) {
+        flags.push({
+          severity: 'warn',
+          code: 'no-tip-credit-state',
+          text: `${rule.shortName} bans tip credits ($0.00 max). Direct cash wage must be at least ${formatMoney(rule.minWage)}/hr, not ${formatMoney(input.baseRate)}/hr.`
+        });
+      } else {
+        flags.push({
+          severity: 'warn',
+          code: 'below-min-cash-wage',
+          text: `Cash wage ${formatMoney(input.baseRate)}/hr is below ${rule.shortName} tipped minimum cash floor of ${formatMoney(minCashRequired)}/hr (max tip credit ${formatMoney(rule.maxTipCredit)}/hr).`
+        });
+      }
+    }
+    effectiveBaseRate = Math.max(input.baseRate, minCashRequired);
+    tipCreditClaimedPerHr = Math.max(0, Math.min(rule.maxTipCredit, rule.minWage - effectiveBaseRate));
+    fullHourlyRate = Math.max(rule.minWage, effectiveBaseRate + tipCreditClaimedPerHr);
+  } else {
+    if (input.baseRate < rule.minWage && totalHours > 0) {
+      minWageShortfall = (rule.minWage - input.baseRate) * totalHours;
+      flags.push({
+        severity: 'warn',
+        code: 'below-min-wage',
+        text: `Hourly rate ${formatMoney(input.baseRate)}/hr is below ${rule.shortName} minimum wage (${formatMoney(rule.minWage)}/hr). Audit uses ${formatMoney(rule.minWage)}/hr floor.`
+      });
+    }
+    effectiveBaseRate = Math.max(input.baseRate, rule.minWage);
+    fullHourlyRate = effectiveBaseRate;
+  }
+
+  // Regular rate includes non-discretionary bonuses across total hours worked (29 CFR 778.209)
+  const regularRate = totalHours > 0
+    ? (totalHours * fullHourlyRate + input.bonus) / totalHours
+    : fullHourlyRate;
+
+  // Daily, 7th-day, and weekly overtime breakdown (non-pyramiding)
+  let straightHours = 0;
+  let dailyOT15 = 0;
+  let dailyOT20 = 0;
+  let weeklyOT15 = 0;
+  let seventh15 = 0;
+  let seventh20 = 0;
+
+  const dailyOtEnabled = rule.dailyOT !== null &&
+    (rule.dailyOTRateCap === null || fullHourlyRate < rule.dailyOTRateCap);
+
+  if (rule.dailyOTRateCap !== null && totalHours > 0) {
+    if (fullHourlyRate < rule.dailyOTRateCap) {
+      flags.push({
+        severity: 'info',
+        code: 'nv-daily-ot-active',
+        text: `NV daily OT (>8h) applies because hourly rate is under ${formatMoney(rule.dailyOTRateCap)}/hr (1.5× min wage).`
+      });
+    } else {
+      flags.push({
+        severity: 'info',
+        code: 'nv-daily-ot-exempt',
+        text: `NV daily OT (>8h) is exempt at ${formatMoney(fullHourlyRate)}/hr (≥ ${formatMoney(rule.dailyOTRateCap)}/hr); weekly >40h OT still applies.`
+      });
+    }
+  }
+
+  if (rule.id === 'co') {
+    // Colorado COMPS Order: greater of weekly >40h or daily >12h
+    let sumDaily12 = 0;
+    for (const h of input.hours) {
+      if (h > 12) sumDaily12 += h - 12;
+    }
+    const weeklyExcess = Math.max(0, totalHours - rule.weeklyOT);
+    if (sumDaily12 > weeklyExcess) {
+      dailyOT15 = sumDaily12;
+      straightHours = totalHours - dailyOT15;
+      flags.push({
+        severity: 'info',
+        code: 'co-daily-12-greater',
+        text: `Colorado >12h daily OT (${formatHours(dailyOT15)}h) exceeds weekly >40h OT (${formatHours(weeklyExcess)}h); higher payout applies.`
+      });
+    } else {
+      weeklyOT15 = weeklyExcess;
+      straightHours = totalHours - weeklyOT15;
+    }
+  } else {
+    // Standard daily + 7th-day + non-pyramiding weekly straight-time cap (Federal, CA, NY, NV, AK)
+    const seventhQualifies = rule.seventhDay && activeDays === 7 && (totalHours > 30 || maxDayHours > 6);
+    if (rule.seventhDay && activeDays === 7 && !seventhQualifies) {
+      flags.push({
+        severity: 'info',
+        code: 'ca-seventh-small-week-exempt',
+        text: 'Worked all 7 days, but total ≤ 30h and every shift ≤ 6h (CA IWC 7th-day exemption applies).'
+      });
+    }
+
+    const dailyBreakdown = [];
+    for (let i = 0; i < 7; i++) {
+      const h = input.hours[i];
+      if (seventhQualifies && i === 6) {
+        const s7_15 = Math.min(h, 8);
+        const s7_20 = Math.max(0, h - 8);
+        seventh15 += s7_15;
+        seventh20 += s7_20;
+        dailyBreakdown.push({ day: US_OT_DAYS[i], hours: h, straight: 0, ot15: s7_15, ot20: s7_20, seventh: true });
+        continue;
+      }
+      let dStraight = h;
+      let d15 = 0;
+      let d20 = 0;
+      if (dailyOtEnabled && h > rule.dailyOT) {
+        if (rule.dailyDT !== null && h > rule.dailyDT) {
+          dStraight = rule.dailyOT;
+          d15 = rule.dailyDT - rule.dailyOT;
+          d20 = h - rule.dailyDT;
+        } else {
+          dStraight = rule.dailyOT;
+          d15 = h - rule.dailyOT;
+        }
+      }
+      straightHours += dStraight;
+      dailyOT15 += d15;
+      dailyOT20 += d20;
+      dailyBreakdown.push({ day: US_OT_DAYS[i], hours: h, straight: dStraight, ot15: d15, ot20: d20, seventh: false });
+    }
+
+    if (straightHours > rule.weeklyOT) {
+      weeklyOT15 = straightHours - rule.weeklyOT;
+      straightHours = rule.weeklyOT;
+    }
+
+    if (seventhQualifies) {
+      flags.push({
+        severity: 'info',
+        code: 'ca-seventh-day',
+        text: `CA 7th consecutive day triggered on Sun: ${formatHours(seventh15)}h @ 1.5×` +
+          (seventh20 > 0 ? ` + ${formatHours(seventh20)}h @ 2.0×.` : '.')
+      });
+    }
+    if (dailyOT15 > 0 || dailyOT20 > 0) {
+      flags.push({
+        severity: 'info',
+        code: 'daily-ot',
+        text: `Daily overtime triggered: ${formatHours(dailyOT15)}h @ 1.5×` +
+          (dailyOT20 > 0 ? ` + ${formatHours(dailyOT20)}h @ 2.0×.` : '.')
+      });
+    }
+    if (weeklyOT15 > 0) {
+      flags.push({
+        severity: 'info',
+        code: 'weekly-ot',
+        text: `Weekly overtime (>40 straight-time hrs): ${formatHours(weeklyOT15)}h @ 1.5×.`
+      });
+    }
+  }
+
+  const ot15Hours = dailyOT15 + weeklyOT15 + seventh15;
+  const ot20Hours = dailyOT20 + seventh20;
+
+  // Tip make-up calculation
+  const totalTipCreditClaimed = tipCreditClaimedPerHr * totalHours;
+  const tipMakeUpDue = input.tipped ? Math.max(0, totalTipCreditClaimed - input.tips) : 0;
+  if (input.tipped && tipMakeUpDue > 0.005) {
+    flags.push({
+      severity: 'warn',
+      code: 'tip-makeup-shortfall',
+      text: `Reported tips (${formatMoney(input.tips)}) fall short of the ${formatMoney(totalTipCreditClaimed)} tip credit claimed. Employer owes ${formatMoney(tipMakeUpDue)} tip make-up pay.`
+    });
+  }
+
+  // Tipped overtime cash rate notice (29 CFR 531.60)
+  if (input.tipped && tipCreditClaimedPerHr > 0 && (ot15Hours > 0 || ot20Hours > 0)) {
+    const tippedOtCashRate = (1.5 * regularRate) - tipCreditClaimedPerHr;
+    flags.push({
+      severity: 'info',
+      code: 'tipped-ot-rate',
+      text: `29 CFR § 531.60 Tipped OT cash rate is ${formatMoney(tippedOtCashRate)}/hr (1.5× ${formatMoney(regularRate)} − ${formatMoney(tipCreditClaimedPerHr)} credit), never 1.5× ${formatMoney(effectiveBaseRate)} cash.`
+    });
+  }
+
+  if (input.bonus > 0 && (ot15Hours > 0 || ot20Hours > 0 || mealPenaltyCount > 0)) {
+    flags.push({
+      severity: 'info',
+      code: 'bonus-regular-rate',
+      text: `Non-discretionary bonus (${formatMoney(input.bonus)}) increases Regular Rate from ${formatMoney(fullHourlyRate)}/hr to ${formatMoney(regularRate)}/hr for OT & meal premiums.`
+    });
+  }
+
+  // Employer cash wages owed (excluding tips received directly from customers)
+  const baseCashForHours = totalHours * effectiveBaseRate;
+  const ot15Premium = 0.5 * regularRate * ot15Hours;
+  const ot20Premium = 1.0 * regularRate * ot20Hours;
+  const mealPenaltyPay = mealPenaltyCount * regularRate;
+
+  if (mealPenaltyCount > 0) {
+    flags.push({
+      severity: 'warn',
+      code: 'ca-meal-penalty',
+      text: `${mealPenaltyCount} missed/late CA meal period(s) add ${formatMoney(mealPenaltyPay)} (1 hr @ ${formatMoney(regularRate)} regular rate each under Lab. Code § 226.7).`
+    });
+  }
+
+  const lawfulCashDueRaw = baseCashForHours + input.bonus + ot15Premium + ot20Premium + tipMakeUpDue + mealPenaltyPay;
+  const lawfulGrossDue = roundCents(lawfulCashDueRaw);
+  const deltaRaw = input.paidGross !== null ? lawfulCashDueRaw - input.paidGross : null;
+  const delta = deltaRaw !== null ? roundCents(deltaRaw) : null;
+
+  if (delta !== null) {
+    if (delta > 0.01) {
+      flags.unshift({
+        severity: 'warn',
+        code: 'underpayment-detected',
+        text: `Potential underpayment of ${formatMoney(delta)} vs. paystub wages paid (${formatMoney(input.paidGross)}).`
+      });
+    } else if (delta < -0.01) {
+      flags.unshift({
+        severity: 'ok',
+        code: 'overpaid-or-compliant',
+        text: `Paystub wages (${formatMoney(input.paidGross)}) exceed statutory floor by ${formatMoney(Math.abs(delta))}.`
+      });
+    } else {
+      flags.unshift({
+        severity: 'ok',
+        code: 'compliant',
+        text: `Compliant — paystub wages (${formatMoney(input.paidGross)}) match audited lawful pay due.`
+      });
+    }
+  }
+
+  return {
+    input,
+    rule,
+    totalHours: Math.round(totalHours * 100) / 100,
+    straightHours: Math.round(straightHours * 100) / 100,
+    ot15Hours: Math.round(ot15Hours * 100) / 100,
+    ot20Hours: Math.round(ot20Hours * 100) / 100,
+    dailyOT15: Math.round(dailyOT15 * 100) / 100,
+    weeklyOT15: Math.round(weeklyOT15 * 100) / 100,
+    seventh15: Math.round(seventh15 * 100) / 100,
+    seventh20: Math.round(seventh20 * 100) / 100,
+    mealPenaltyCount,
+    effectiveBaseRate: roundCents(effectiveBaseRate),
+    fullHourlyRate: roundCents(fullHourlyRate),
+    regularRate: roundCents(regularRate),
+    tipCreditClaimedPerHr: roundCents(tipCreditClaimedPerHr),
+    totalTipCreditClaimed: roundCents(totalTipCreditClaimed),
+    tipMakeUpDue: roundCents(tipMakeUpDue),
+    illegalTipCreditShortfall: roundCents(illegalTipCreditShortfall),
+    minWageShortfall: roundCents(minWageShortfall),
+    baseCashForHours: roundCents(baseCashForHours),
+    ot15Premium: roundCents(ot15Premium),
+    ot20Premium: roundCents(ot20Premium),
+    mealPenaltyPay: roundCents(mealPenaltyPay),
+    lawfulGrossDue,
+    paidGross: input.paidGross !== null ? roundCents(input.paidGross) : null,
+    delta,
+    status: delta === null
+      ? (flags.some(f => f.severity === 'warn') ? 'warning' : 'estimate')
+      : (delta > 0.01 ? 'underpaid' : 'compliant'),
+    flags
+  };
+}
+
+function formatAuditText(result) {
+  const r = result;
+  const lines = [
+    `US Overtime & Tip Credit Audit (${r.rule.shortName})`,
+    `Hours: ${formatHours(r.totalHours)}h total (${formatHours(r.straightHours)}h @ 1.0× | ${formatHours(r.ot15Hours)}h @ 1.5× | ${formatHours(r.ot20Hours)}h @ 2.0×)`,
+    `Regular Rate: ${formatMoney(r.regularRate)}/hr` + (r.input.tipped ? ` (Cash ${formatMoney(r.effectiveBaseRate)}/hr, Tip Credit ${formatMoney(r.tipCreditClaimedPerHr)}/hr, Tips ${formatMoney(r.input.tips)})` : ''),
+    `Lawful Employer Wages Due: ${formatMoney(r.lawfulGrossDue)}`
+  ];
+  if (r.mealPenaltyCount > 0) {
+    lines.push(`CA Meal Penalties: ${r.mealPenaltyCount} × ${formatMoney(r.regularRate)} = ${formatMoney(r.mealPenaltyPay)}`);
+  }
+  if (r.tipMakeUpDue > 0) {
+    lines.push(`Tip Make-Up Owed: ${formatMoney(r.tipMakeUpDue)}`);
+  }
+  if (r.delta !== null) {
+    lines.push(`Paystub Paid: ${formatMoney(r.paidGross)} | Audit Difference: ${r.delta > 0 ? '-' + formatMoney(r.delta) + ' UNDERPAID' : formatMoney(Math.abs(r.delta)) + ' compliant'}`);
+  }
+  if (r.flags.length) {
+    lines.push('Findings:');
+    for (const f of r.flags) lines.push(`- ${f.text}`);
+  }
+  lines.push(`Reference: ${r.rule.citation}`);
+  lines.push('Note: Local estimate only — not formal legal or tax advice.');
+  return lines.join('\n');
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    US_OT_DAYS,
+    US_OT_JURISDICTIONS,
+    US_OT_SAMPLES,
+    auditTimecard,
+    formatAuditText,
+    formatMoney,
+    formatHours
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const STORAGE_KEY = 'us-ot-audit.state.v1';
+const DAY_HOUR_IDS = ['dayHours0', 'dayHours1', 'dayHours2', 'dayHours3', 'dayHours4', 'dayHours5', 'dayHours6'];
+const MEAL_BTN_IDS = ['mealBtn0', 'mealBtn1', 'mealBtn2', 'mealBtn3', 'mealBtn4', 'mealBtn5', 'mealBtn6'];
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoClearBtn = el('undoClear');
+
+let toastTimer = 0;
+let undoSnapshot = null;
+let lastResult = null;
+let dirtyState = false;
+
+function hasPendingEdits() {
+  return dirtyState;
+}
+
+function showToast(message, durationMs = 1800, onUndo = null) {
+  if (!toast || !toastText) return;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (undoClearBtn) {
+    if (typeof onUndo === 'function') {
+      undoClearBtn.hidden = false;
+      undoClearBtn.onclick = () => {
+        clearTimeout(toastTimer);
+        hideToast();
+        onUndo();
+      };
+    } else {
+      undoClearBtn.hidden = true;
+      undoClearBtn.onclick = null;
+    }
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(hideToast, durationMs);
+}
+
+function hideToast() {
+  if (!toast) return;
+  toast.classList.remove('show');
+  if (undoClearBtn) {
+    undoClearBtn.hidden = true;
+    undoClearBtn.onclick = null;
+  }
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+function defaultState() {
+  return {
+    schemaVersion: 1,
+    jurisdiction: 'ca',
+    baseRate: '20',
+    tipped: false,
+    tips: '0',
+    bonus: '0',
+    paidGross: '',
+    hours: ['8', '8', '8', '8', '8', '0', '0'],
+    meals: [0, 0, 0, 0, 0, 0, 0]
+  };
+}
+
+function parseHashState() {
+  if (!location.hash || location.hash.length < 2) return null;
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (!params.has('j') && !params.has('h')) return null;
+  const j = params.get('j');
+  const rule = US_OT_JURISDICTIONS[j] ? j : 'ca';
+  const rawHours = (params.get('h') || '').split(',');
+  const rawMeals = (params.get('m') || '').split(',');
+  const hours = Array.from({ length: 7 }, (_, i) => {
+    const n = Number(rawHours[i]);
+    return Number.isFinite(n) && n >= 0 && n <= 24 ? String(n) : '0';
+  });
+  const meals = Array.from({ length: 7 }, (_, i) => {
+    const n = Math.trunc(Number(rawMeals[i]));
+    return Number.isFinite(n) && n >= 0 && n <= 2 ? n : 0;
+  });
+  return {
+    schemaVersion: 1,
+    jurisdiction: rule,
+    baseRate: params.has('r') && Number.isFinite(Number(params.get('r'))) ? params.get('r') : String(US_OT_JURISDICTIONS[rule].minWage),
+    tipped: params.get('t') === '1',
+    tips: params.has('tp') && Number.isFinite(Number(params.get('tp'))) ? params.get('tp') : '0',
+    bonus: params.has('b') && Number.isFinite(Number(params.get('b'))) ? params.get('b') : '0',
+    paidGross: params.has('p') && params.get('p') !== '' && Number.isFinite(Number(params.get('p'))) ? params.get('p') : '',
+    hours,
+    meals
+  };
+}
+
+function encodeHashState(state) {
+  const params = new URLSearchParams();
+  params.set('j', state.jurisdiction);
+  params.set('r', String(state.baseRate || '0'));
+  if (state.tipped) {
+    params.set('t', '1');
+    params.set('tp', String(state.tips || '0'));
+  }
+  if (Number(state.bonus) > 0) params.set('b', String(state.bonus));
+  if (state.paidGross !== '' && Number.isFinite(Number(state.paidGross))) params.set('p', String(state.paidGross));
+  params.set('h', state.hours.map(v => String(Number(v) || 0)).join(','));
+  if (state.jurisdiction === 'ca' && state.meals.some(m => m > 0)) {
+    params.set('m', state.meals.join(','));
+  }
+  return '#' + params.toString();
+}
+
+function loadSavedState() {
+  const hashState = parseHashState();
+  if (hashState) return hashState;
+  try {
+    const raw = localStorage.getItem('archive:us-ot-audit:v001:' + STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaultState();
+    const base = defaultState();
+    const j = US_OT_JURISDICTIONS[parsed.jurisdiction] ? parsed.jurisdiction : base.jurisdiction;
+    return {
+      schemaVersion: 1,
+      jurisdiction: j,
+      baseRate: typeof parsed.baseRate === 'string' || typeof parsed.baseRate === 'number' ? String(parsed.baseRate) : base.baseRate,
+      tipped: Boolean(parsed.tipped),
+      tips: typeof parsed.tips === 'string' || typeof parsed.tips === 'number' ? String(parsed.tips) : base.tips,
+      bonus: typeof parsed.bonus === 'string' || typeof parsed.bonus === 'number' ? String(parsed.bonus) : base.bonus,
+      paidGross: typeof parsed.paidGross === 'string' || typeof parsed.paidGross === 'number' ? String(parsed.paidGross) : '',
+      hours: Array.isArray(parsed.hours) && parsed.hours.length === 7 ? parsed.hours.map(v => String(v ?? '0')) : base.hours,
+      meals: Array.isArray(parsed.meals) && parsed.meals.length === 7 ? parsed.meals.map(v => Math.max(0, Math.min(2, Math.trunc(Number(v) || 0)))) : base.meals
+    };
+  } catch {
+    return defaultState();
+  }
+}
+
+let state = loadSavedState();
+
+function persistState() {
+  try {
+    localStorage.setItem('archive:us-ot-audit:v001:' + STORAGE_KEY, JSON.stringify(state));
+  } catch { /* ignore storage quota or private mode blocks */ }
+}
+
+function applyStateToInputs() {
+  el('jurisdiction').value = state.jurisdiction;
+  el('baseRate').value = state.baseRate;
+  el('tippedToggle').checked = Boolean(state.tipped);
+  el('tipsInput').value = state.tips;
+  el('bonusInput').value = state.bonus;
+  el('paidInput').value = state.paidGross;
+  for (let i = 0; i < 7; i++) {
+    el(DAY_HOUR_IDS[i]).value = state.hours[i];
+  }
+}
+
+function readInputsIntoState() {
+  state.jurisdiction = el('jurisdiction').value;
+  state.baseRate = el('baseRate').value;
+  state.tipped = el('tippedToggle').checked;
+  state.tips = el('tipsInput').value;
+  state.bonus = el('bonusInput').value;
+  state.paidGross = el('paidInput').value;
+  for (let i = 0; i < 7; i++) {
+    state.hours[i] = el(DAY_HOUR_IDS[i]).value;
+  }
+}
+
+function renderAudit() {
+  const result = auditTimecard({
+    jurisdiction: state.jurisdiction,
+    baseRate: state.baseRate,
+    tipped: state.tipped,
+    tips: state.tips,
+    bonus: state.bonus,
+    paidGross: state.paidGross,
+    hours: state.hours,
+    meals: state.meals
+  });
+  lastResult = result;
+  const rule = result.rule;
+
+  // Dynamic input labels & CA meal buttons
+  el('ruleMinHint').textContent = `${formatMoney(rule.minWage)}/hr floor`;
+  el('rateLabel').textContent = state.tipped ? 'Direct Cash Wage ($/hr)' : 'Base Hourly Rate ($/hr)';
+  el('tippedFields').hidden = !state.tipped;
+  if (state.tipped) {
+    el('tipRuleHint').textContent = rule.maxTipCredit > 0
+      ? `Min cash ${formatMoney(rule.minCashTipped)}/hr · Max tip credit ${formatMoney(rule.maxTipCredit)}/hr · 29 CFR § 531.60 OT uses full regular rate.`
+      : `${rule.shortName} prohibits tip credits ($0.00 max). Employer must pay full ${formatMoney(rule.minWage)}/hr cash.`;
+  }
+
+  for (let i = 0; i < 7; i++) {
+    const btn = el(MEAL_BTN_IDS[i]);
+    const count = state.meals[i] || 0;
+    btn.hidden = !rule.mealPenalty;
+    btn.textContent = count === 0 ? '0 meals' : count === 1 ? '1 meal' : '2 meals';
+    btn.dataset.active = count > 0 ? 'true' : 'false';
+  }
+
+  el('totalHoursHead').textContent = `${formatHours(result.totalHours)}h total`;
+  el('lawfulDue').textContent = formatMoney(result.lawfulGrossDue);
+
+  const statusPill = el('auditStatus');
+  statusPill.dataset.status = result.status;
+  statusPill.textContent = result.status === 'underpaid'
+    ? 'Underpayment Flagged'
+    : result.status === 'compliant'
+      ? 'Compliant'
+      : result.status === 'warning'
+        ? 'Rule Alert'
+        : 'Estimate';
+
+  const deltaRow = el('deltaRow');
+  if (result.delta !== null) {
+    deltaRow.hidden = false;
+    if (result.delta > 0.01) {
+      deltaRow.dataset.status = 'underpaid';
+      el('deltaLabel').textContent = 'Potential Underpayment Owed';
+      el('auditDelta').textContent = formatMoney(result.delta);
+    } else if (result.delta < -0.01) {
+      deltaRow.dataset.status = 'compliant';
+      el('deltaLabel').textContent = 'Above Statutory Floor By';
+      el('auditDelta').textContent = formatMoney(Math.abs(result.delta));
+    } else {
+      deltaRow.dataset.status = 'compliant';
+      el('deltaLabel').textContent = 'Audit Difference';
+      el('auditDelta').textContent = '$0.00';
+    }
+  } else {
+    deltaRow.hidden = true;
+    deltaRow.dataset.status = '';
+  }
+
+  const otSum = result.ot15Hours + result.ot20Hours;
+  el('outHours').textContent = `${formatHours(result.straightHours)}h / ${formatHours(otSum)}h` +
+    (result.ot20Hours > 0 ? ` (${formatHours(result.ot20Hours)}h 2×)` : '');
+  el('outRegRate').textContent = `${formatMoney(result.regularRate)}/hr`;
+  el('outOtPay').textContent = formatMoney(result.ot15Premium + result.ot20Premium);
+
+  const extraSum = result.mealPenaltyPay + result.tipMakeUpDue;
+  if (rule.mealPenalty && !state.tipped) {
+    el('extraLabel').textContent = `Meal Penalties (${result.mealPenaltyCount})`;
+  } else if (state.tipped && !rule.mealPenalty) {
+    el('extraLabel').textContent = 'Tip Make-Up Due';
+  } else {
+    el('extraLabel').textContent = 'Penalties / Make-Up';
+  }
+  el('outExtras').textContent = formatMoney(extraSum);
+
+  const list = el('flagsList');
+  list.replaceChildren();
+  const items = result.flags.length ? result.flags : [{
+    severity: 'info',
+    text: `Standard ${rule.shortName} rate applied (${formatHours(result.totalHours)}h straight time, no overtime triggered).`
+  }];
+  for (const item of items) {
+    const li = document.createElement('li');
+    li.dataset.severity = item.severity || 'info';
+    li.textContent = item.text;
+    list.append(li);
+  }
+}
+
+function updateAndSave() {
+  dirtyState = true;
+  readInputsIntoState();
+  persistState();
+  renderAudit();
+}
+
+function applyPreset(sample) {
+  dirtyState = true;
+  state = {
+    schemaVersion: 1,
+    jurisdiction: sample.jurisdiction,
+    baseRate: String(sample.baseRate),
+    tipped: Boolean(sample.tipped),
+    tips: String(sample.tips),
+    bonus: String(sample.bonus),
+    paidGross: sample.paidGross === null || sample.paidGross === undefined ? '' : String(sample.paidGross),
+    hours: sample.hours.map(String),
+    meals: [...sample.meals]
+  };
+  applyStateToInputs();
+  persistState();
+  renderAudit();
+  showToast(`Loaded sample: ${sample.label}`);
+}
+
+async function copyTextSafe(text, okMessage) {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(okMessage);
+      return true;
+    }
+  } catch { /* fallback below */ }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    if (ok) {
+      showToast(okMessage);
+      return true;
+    }
+  } catch { /* ignore */ }
+  showToast('Clipboard unavailable — select and copy text manually.');
+  return false;
+}
+
+function wireEvents() {
+  el('releaseTag').textContent = (typeof RELEASE === 'string' ? RELEASE : 'v001') + ' · Beta';
+  const activeVer = el('activeVersion');
+  if (activeVer) activeVer.textContent = typeof RELEASE === 'string' ? RELEASE : 'v001';
+
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : 'v001';
+    const params = new URLSearchParams({ app: 'us-ot-audit', v: ver, lang: 'en' });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+
+  for (const [key, field] of Object.entries(messages.en)) {
+    for (const node of document.querySelectorAll(`[data-text="${key}"]`)) {
+      node.textContent = field;
+    }
+  }
+
+  el('jurisdiction').addEventListener('change', () => {
+    const nextRule = US_OT_JURISDICTIONS[el('jurisdiction').value];
+    if (nextRule && state.tipped) {
+      state.baseRate = String(nextRule.minCashTipped);
+      el('baseRate').value = state.baseRate;
+    }
+    updateAndSave();
+  });
+
+  el('tippedToggle').addEventListener('change', () => {
+    const rule = US_OT_JURISDICTIONS[el('jurisdiction').value] || US_OT_JURISDICTIONS.ca;
+    const isTipped = el('tippedToggle').checked;
+    if (isTipped && Number(el('baseRate').value) >= rule.minWage) {
+      el('baseRate').value = String(rule.minCashTipped);
+    } else if (!isTipped && Number(el('baseRate').value) < rule.minWage) {
+      el('baseRate').value = String(Math.max(20, rule.minWage));
+    }
+    updateAndSave();
+  });
+
+  for (const id of ['baseRate', 'tipsInput', 'bonusInput', 'paidInput']) {
+    el(id).addEventListener('input', updateAndSave);
+  }
+  for (let i = 0; i < 7; i++) {
+    el(DAY_HOUR_IDS[i]).addEventListener('input', updateAndSave);
+    el(MEAL_BTN_IDS[i]).addEventListener('click', () => {
+      dirtyState = true;
+      state.meals[i] = ((state.meals[i] || 0) + 1) % 3;
+      persistState();
+      renderAudit();
+    });
+  }
+
+  el('sampleCaMeal').addEventListener('click', () => applyPreset(US_OT_SAMPLES.ca_meal));
+  el('sampleTipped').addEventListener('click', () => applyPreset(US_OT_SAMPLES.tipped_trap));
+  el('sampleCaSeventh').addEventListener('click', () => applyPreset(US_OT_SAMPLES.ca_seventh_bonus));
+
+  el('fillStandard').addEventListener('click', () => {
+    dirtyState = true;
+    state.hours = ['8', '8', '8', '8', '8', '0', '0'];
+    state.meals = [0, 0, 0, 0, 0, 0, 0];
+    applyStateToInputs();
+    persistState();
+    renderAudit();
+    showToast('Filled Mon–Fri 8h (40h week)');
+  });
+
+  el('clearCard').addEventListener('click', () => {
+    undoSnapshot = JSON.parse(JSON.stringify(state));
+    state.hours = ['0', '0', '0', '0', '0', '0', '0'];
+    state.meals = [0, 0, 0, 0, 0, 0, 0];
+    state.bonus = '0';
+    state.tips = '0';
+    state.paidGross = '';
+    applyStateToInputs();
+    persistState();
+    renderAudit();
+    showToast('Timecard cleared', 4200, () => {
+      if (!undoSnapshot) return;
+      state = undoSnapshot;
+      undoSnapshot = null;
+      applyStateToInputs();
+      persistState();
+      renderAudit();
+      showToast('Timecard restored');
+    });
+  });
+
+  el('copyAudit').addEventListener('click', () => {
+    if (!lastResult) return;
+    copyTextSafe(formatAuditText(lastResult), 'Audit summary copied');
+  });
+
+  el('shareLink').addEventListener('click', async () => {
+    if (!lastResult) return;
+    const hash = encodeHashState(state);
+    if (location.protocol !== 'file:') {
+      try { history.replaceState(null, '', hash); } catch {}
+    }
+    const shareUrl = location.protocol === 'file:'
+      ? hash
+      : location.origin + location.pathname + hash;
+    const shareText = `${formatAuditText(lastResult)}\n\nScenario: ${shareUrl}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'FLSA & State Overtime Audit',
+          text: formatAuditText(lastResult),
+          url: location.protocol === 'file:' ? undefined : shareUrl
+        });
+        showToast('Scenario shared');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    copyTextSafe(shareText, 'Scenario link & summary copied');
+  });
+
+  el('help').addEventListener('click', () => dialog.showModal());
+  document.addEventListener('keydown', event => {
+    if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const tag = document.activeElement?.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && !dialog.open) {
+        dialog.showModal();
+      }
+    }
+  });
+}
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error — tap Clear or reload if needed.', 3500);
+});
+
+applyStateToInputs();
+wireEvents();
+renderAudit();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'us-ot-audit-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
