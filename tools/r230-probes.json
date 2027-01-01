@@ -1,0 +1,307 @@
+{
+  "amount": {
+    "digits": 2,
+    "decimal": ".",
+    "group": ",",
+    "allowGrouping": false,
+    "allowSpaceGrouping": false,
+    "signed": false,
+    "empty": null,
+    "zero": 0,
+    "grouped": [
+      "1,000.00",
+      null
+    ],
+    "min": "0",
+    "max": "100000000",
+    "extra": [
+      [
+        "0",
+        0
+      ],
+      [
+        "0.00",
+        0
+      ],
+      [
+        "20.00",
+        2000
+      ],
+      [
+        "684.00",
+        68400
+      ],
+      [
+        "-1.00",
+        null
+      ],
+      [
+        "20.123",
+        null
+      ]
+    ],
+    "basis": "US-OT-USD: Strict non-negative USD parser (0.00..1000000.00, 2 decimal places / cents, ungrouped, unsigned)"
+  },
+  "fields": {
+    "jurisdictionField": {
+      "field": "jurisdiction",
+      "outputId": "auditedPayDueUsd",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "CA",
+        22000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "NY",
+          null
+        ],
+        [
+          "federal",
+          null
+        ]
+      ],
+      "basis": "Jurisdiction enum (FEDERAL / CA)"
+    },
+    "hourlyRateField": {
+      "field": "hourlyRateUsd",
+      "outputId": "fedWeeklyPayUsd",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "20.00",
+        95000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "0.00",
+          null
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "10000.01",
+          null
+        ],
+        [
+          "1,000.00",
+          null
+        ],
+        [
+          "20.123",
+          null
+        ]
+      ],
+      "basis": "Hourly rate in USD (0.01..10000.00, ungrouped, <=2dp)"
+    },
+    "weeklyHoursField": {
+      "field": "weeklyHours",
+      "outputId": "fedWeeklyPayUsd",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "45.00",
+        95000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-0.01",
+          null
+        ],
+        [
+          "168.01",
+          null
+        ],
+        [
+          "45.123",
+          null
+        ]
+      ],
+      "basis": "Weekly hours worked (0.00..168.00, <=2dp)"
+    },
+    "singleDayHoursField": {
+      "field": "singleDayHours",
+      "outputId": "caDailyPayUsd",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "10.00",
+        22000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-0.01",
+          null
+        ],
+        [
+          "24.01",
+          null
+        ],
+        [
+          "10.123",
+          null
+        ]
+      ],
+      "basis": "Single-day hours worked (0.00..24.00, <=2dp)"
+    },
+    "seventhDayField": {
+      "field": "seventhDayWorked",
+      "outputId": "isCa7thActive",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "no",
+        false
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "true",
+          null
+        ],
+        [
+          "maybe",
+          null
+        ]
+      ],
+      "basis": "7th consecutive workday toggle enum (no / yes)"
+    },
+    "weeklySalaryField": {
+      "field": "weeklySalaryUsd",
+      "outputId": "fedExemptSalaryMet",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "600.00",
+        false
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "1000000.01",
+          null
+        ],
+        [
+          "1,000.00",
+          null
+        ],
+        [
+          "684.123",
+          null
+        ]
+      ],
+      "basis": "Weekly salary for EAP exempt floor test (0.00..1000000.00, ungrouped, <=2dp)"
+    },
+    "paystubPaidField": {
+      "field": "paystubPaidUsd",
+      "outputId": "underpaymentUsd",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "900.00",
+        5000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "1000000.01",
+          null
+        ],
+        [
+          "1,000.00",
+          null
+        ],
+        [
+          "900.123",
+          null
+        ]
+      ],
+      "basis": "Paystub wages paid in USD (0.00..1000000.00, ungrouped, <=2dp)"
+    }
+  },
+  "boundaries": {
+    "fedExemptFloor684": {
+      "field": "weeklySalaryUsd",
+      "outputId": "fedExemptSalaryMet",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "683.99",
+        false
+      ],
+      "at": [
+        "684.00",
+        true
+      ],
+      "after": [
+        "684.01",
+        true
+      ],
+      "basis": "29 CFR 541.600 Federal EAP exempt salary floor $684.00/week ($35,568/yr): $683.99 -> false (non-exempt OT eligible); $684.00 -> true"
+    },
+    "fedWeekly40hThreshold": {
+      "field": "weeklyHours",
+      "outputId": "fedOt15Hours",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "39.99",
+        0
+      ],
+      "at": [
+        "40.00",
+        0
+      ],
+      "after": [
+        "40.01",
+        1
+      ],
+      "basis": "FLSA 29 U.S.C. 207 weekly 40h threshold: <=40.00h -> 0 OT; 40.01h -> 0.01h (1 hundredth) @ 1.5x"
+    },
+    "caDaily8hThreshold": {
+      "field": "singleDayHours",
+      "outputId": "caDailyPayUsd",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "8.00",
+        16000
+      ],
+      "at": [
+        "8.01",
+        16030
+      ],
+      "after": [
+        "12.01",
+        28040
+      ],
+      "basis": "CA Lab. Code 510 daily >8h (1.5x) & >12h (2.0x) at $20/hr: 8.00h=$160.00; 8.01h=$160.30; 12.01h=$280.40"
+    }
+  }
+}

@@ -1,22 +1,29 @@
 {
-  "name": "FLSA & State Overtime Audit",
-  "short_name": "US OT Audit",
-  "lang": "en-US",
-  "start_url": "./",
+  "name": "US Overtime & Exempt Audit",
+  "short_name": "US OT Audit 2026",
+  "description": "Audit 2026 US Federal FLSA (1.5× over 40h/week, $684/week / $35,568/year EAP exempt salary floor) and California Labor Code § 510 overtime (1.5× >8–12h, 2.0× >12h, 7th consecutive day, $1,352/week CA exempt floor) offline.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#f5f3ec",
+  "background_color": "#f7f7f4",
+  "theme_color": "#0f766e",
   "icons": [
+    {
+      "src": "./icons/app-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
     {
       "src": "./icons/app-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "./icons/app-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

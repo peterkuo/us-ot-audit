@@ -1,473 +1,499 @@
 'use strict';
 
-const el = id => document.getElementById(id);
-const STORAGE_KEY = 'us-ot-audit.state.v1';
-const DAY_HOUR_IDS = ['dayHours0', 'dayHours1', 'dayHours2', 'dayHours3', 'dayHours4', 'dayHours5', 'dayHours6'];
-const MEAL_BTN_IDS = ['mealBtn0', 'mealBtn1', 'mealBtn2', 'mealBtn3', 'mealBtn4', 'mealBtn5', 'mealBtn6'];
-const dialog = document.querySelector('dialog');
-const toast = el('toast');
-const toastText = el('toastText');
-const undoClearBtn = el('undoClear');
+(() => {
+  const calc = globalThis.usOtAuditCalc;
+  const shell = globalThis.calcKitShell;
+  const desc = globalThis.CalculatorDescriptor;
+  if (!calc || !shell || !desc) return;
 
-let toastTimer = 0;
-let undoSnapshot = null;
-let lastResult = null;
-let dirtyState = false;
+  const { STORAGE_KEYS, PRESETS } = calc;
+  const FIELD_IDS = (desc.inputs || []).map(f => f.id);
+  const DEFAULT_STATE = Object.freeze(
+    Object.fromEntries((desc.inputs || []).map(f => [f.id, String(f.default)]))
+  );
 
-function hasPendingEdits() {
-  return dirtyState;
-}
+  function createDefaultState() {
+    return { ...DEFAULT_STATE };
+  }
 
-function showToast(message, durationMs = 1800, onUndo = null) {
-  if (!toast || !toastText) return;
-  clearTimeout(toastTimer);
-  toastText.textContent = String(message ?? '');
-  if (undoClearBtn) {
-    if (typeof onUndo === 'function') {
-      undoClearBtn.hidden = false;
-      undoClearBtn.onclick = () => {
-        clearTimeout(toastTimer);
-        hideToast();
-        onUndo();
+  const stateSchema = {
+    isValidV2: raw => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+      for (const k of FIELD_IDS) {
+        if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+        if (typeof raw[k] !== 'string') return false;
+      }
+      return calc.compute(raw).ok === true;
+    },
+    runtimeToV2: rt => Object.fromEntries(FIELD_IDS.map(k => [k, String(rt[k] ?? '')])),
+    v2ToRuntime: v2 => Object.fromEntries(FIELD_IDS.map(k => [k, String(v2[k] ?? '')]))
+  };
+
+  const storage = shell.createStorageAdapter(STORAGE_KEYS, stateSchema);
+  let currentLang = 'en';
+  let runtime = createDefaultState();
+  let drafts = {};
+  let undoSnapshot = null;
+  let undoTimer = null;
+  let lastResult = null;
+
+  function getDict() {
+    const m = typeof messages !== 'undefined' ? messages : {};
+    return m[currentLang] || m.en || {};
+  }
+
+  function formatUsdCents(cents) {
+    const n = Number(cents);
+    if (!Number.isFinite(n)) return '—';
+    const neg = n < 0;
+    const abs = Math.round(Math.abs(n));
+    const whole = Math.floor(abs / 100);
+    const rem = String(abs % 100).padStart(2, '0');
+    const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-$' : '$') + grouped + '.' + rem;
+  }
+
+  function formatHundredthsHrs(h100) {
+    const n = Number(h100);
+    if (!Number.isFinite(n)) return '—';
+    return (n / 100).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1') + 'h';
+  }
+
+  function setLang(lang, persist = true) {
+    currentLang = (lang === 'es' || lang === 'zh-TW') ? lang : 'en';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = 'ltr';
+    const sel = document.getElementById('langSelect');
+    if (sel) sel.value = currentLang;
+    if (persist) storage.safeSet(STORAGE_KEYS.lang, currentLang);
+    const d = getDict();
+    if (d.title) document.title = d.title;
+    document.querySelectorAll('[data-text]').forEach(el => {
+      const k = el.dataset.text;
+      if (k && d[k]) el.textContent = d[k];
+    });
+    document.querySelectorAll('[data-title]').forEach(el => {
+      const k = el.dataset.title;
+      if (k && d[k]) el.title = d[k];
+    });
+    render();
+  }
+
+  function armUndo(prevRuntime, prevDrafts) {
+    undoSnapshot = { runtime: { ...prevRuntime }, drafts: { ...prevDrafts } };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { undoSnapshot = null; renderAlerts(); }, 8000);
+  }
+
+  function syncInputsToDom() {
+    const st = storage.getState();
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const val = Object.prototype.hasOwnProperty.call(drafts, id) ? drafts[id] : runtime[id];
+      if (el.value !== String(val)) el.value = String(val);
+      el.setAttribute('aria-invalid', Object.prototype.hasOwnProperty.call(drafts, id) ? 'true' : 'false');
+    });
+
+    const toggle = document.getElementById('saveToggle');
+    if (toggle) toggle.checked = st.storageOptIn;
+    const hasSavedControls = st.storageOptIn || st.storageCorruptError || st.conflictPending || st.clearFailedError;
+    const clearBtn = document.getElementById('clearSavedBtn');
+    const confirmBtn = document.getElementById('confirmClearBtn');
+    const cancelBtn = document.getElementById('cancelClearBtn');
+    if (clearBtn) clearBtn.hidden = !hasSavedControls || st.pendingClearConfirm;
+    if (confirmBtn) confirmBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+    if (cancelBtn) cancelBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+  }
+
+  function renderAlerts() {
+    const host = document.getElementById('alertHost');
+    if (!host) return;
+    host.textContent = '';
+    const d = getDict();
+    const st = storage.getState();
+
+    if (undoSnapshot) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.undoNotice;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-sm';
+      btn.textContent = d.undoBtn;
+      btn.onclick = () => {
+        if (!undoSnapshot) return;
+        runtime = { ...undoSnapshot.runtime };
+        drafts = { ...undoSnapshot.drafts };
+        undoSnapshot = null;
+        clearTimeout(undoTimer);
+        if (storage.getState().storageOptIn && Object.keys(drafts).length === 0) {
+          storage.writeStateV2(runtime, false);
+        }
+        render();
       };
-    } else {
-      undoClearBtn.hidden = true;
-      undoClearBtn.onclick = null;
+      box.append(p, btn);
+      host.appendChild(box);
+    }
+
+    if (st.clearFailedError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.clearFailedNotice;
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn-sm btn-danger';
+      retryBtn.textContent = d.retryClear;
+      retryBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+      box.append(p, retryBtn);
+      host.appendChild(box);
+    }
+
+    if (st.storageCorruptError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.corruptNotice;
+      if (!st.pendingRecoverConfirm) {
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn-sm';
+        startBtn.textContent = d.recoverDefaults;
+        startBtn.onclick = () => { storage.setPendingRecoverConfirm(true); renderAlerts(); };
+        box.append(p, startBtn);
+      } else {
+        const clearOnlyBtn = document.createElement('button');
+        clearOnlyBtn.type = 'button';
+        clearOnlyBtn.className = 'btn-sm btn-danger';
+        clearOnlyBtn.textContent = d.clearCorruptOnly;
+        clearOnlyBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+        const clearResetBtn = document.createElement('button');
+        clearResetBtn.type = 'button';
+        clearResetBtn.className = 'btn-sm btn-danger';
+        clearResetBtn.textContent = d.resetInputsToo;
+        clearResetBtn.onclick = () => {
+          armUndo(runtime, drafts);
+          if (storage.clearAllAppStorage()) {
+            runtime = createDefaultState();
+            drafts = {};
+          }
+          render();
+        };
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-sm';
+        cancelBtn.textContent = d.cancelBtn;
+        cancelBtn.onclick = () => { storage.setPendingRecoverConfirm(false); renderAlerts(); };
+        box.append(p, clearOnlyBtn, clearResetBtn, cancelBtn);
+      }
+      host.appendChild(box);
+    }
+
+    if (st.conflictPending) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.conflictNotice;
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'btn-sm';
+      reloadBtn.textContent = d.reloadLatest;
+      reloadBtn.onclick = () => {
+        const loaded = storage.reloadLatestFromStorage();
+        if (loaded.ok) { runtime = loaded.runtime; drafts = {}; }
+        render();
+      };
+      const overwriteBtn = document.createElement('button');
+      overwriteBtn.type = 'button';
+      overwriteBtn.className = 'btn-sm';
+      overwriteBtn.textContent = d.overwriteSaved;
+      overwriteBtn.onclick = () => {
+        storage.clearConflict();
+        storage.writeStateV2(runtime, true, true);
+        render();
+      };
+      box.append(p, reloadBtn, overwriteBtn);
+      host.appendChild(box);
     }
   }
-  if (typeof toast.showPopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    try { toast.showPopover(); } catch {}
-  }
-  toast.classList.add('show');
-  toastTimer = setTimeout(hideToast, durationMs);
-}
 
-function hideToast() {
-  if (!toast) return;
-  toast.classList.remove('show');
-  if (undoClearBtn) {
-    undoClearBtn.hidden = true;
-    undoClearBtn.onclick = null;
-  }
-  if (typeof toast.hidePopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-  }
-}
+  function render() {
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    if (mBox) mBox.hidden = true;
+    if (mArea) mArea.value = '';
 
-function defaultState() {
-  return {
-    schemaVersion: 1,
-    jurisdiction: 'ca',
-    baseRate: '20',
-    tipped: false,
-    tips: '0',
-    bonus: '0',
-    paidGross: '',
-    hours: ['8', '8', '8', '8', '8', '0', '0'],
-    meals: [0, 0, 0, 0, 0, 0, 0]
-  };
-}
+    syncInputsToDom();
+    renderAlerts();
 
-function parseHashState() {
-  if (!location.hash || location.hash.length < 2) return null;
-  const params = new URLSearchParams(location.hash.slice(1));
-  if (!params.has('j') && !params.has('h')) return null;
-  const j = params.get('j');
-  const rule = US_OT_JURISDICTIONS[j] ? j : 'ca';
-  const rawHours = (params.get('h') || '').split(',');
-  const rawMeals = (params.get('m') || '').split(',');
-  const hours = Array.from({ length: 7 }, (_, i) => {
-    const n = Number(rawHours[i]);
-    return Number.isFinite(n) && n >= 0 && n <= 24 ? String(n) : '0';
-  });
-  const meals = Array.from({ length: 7 }, (_, i) => {
-    const n = Math.trunc(Number(rawMeals[i]));
-    return Number.isFinite(n) && n >= 0 && n <= 2 ? n : 0;
-  });
-  return {
-    schemaVersion: 1,
-    jurisdiction: rule,
-    baseRate: params.has('r') && Number.isFinite(Number(params.get('r'))) ? params.get('r') : String(US_OT_JURISDICTIONS[rule].minWage),
-    tipped: params.get('t') === '1',
-    tips: params.has('tp') && Number.isFinite(Number(params.get('tp'))) ? params.get('tp') : '0',
-    bonus: params.has('b') && Number.isFinite(Number(params.get('b'))) ? params.get('b') : '0',
-    paidGross: params.has('p') && params.get('p') !== '' && Number.isFinite(Number(params.get('p'))) ? params.get('p') : '',
-    hours,
-    meals
-  };
-}
+    const d = getDict();
+    const res = calc.evaluateRuntimeWithDrafts(runtime, drafts);
+    lastResult = res;
 
-function encodeHashState(state) {
-  const params = new URLSearchParams();
-  params.set('j', state.jurisdiction);
-  params.set('r', String(state.baseRate || '0'));
-  if (state.tipped) {
-    params.set('t', '1');
-    params.set('tp', String(state.tips || '0'));
+    const statusEl = document.getElementById('statusBanner');
+    const actionBtns = ['copyBtn', 'csvBtn', 'printBtn'].map(id => document.getElementById(id));
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const OUTPUT_IDS = [
+      'msPayDueVal', 'msOtPayVal', 'msExemptVal',
+      'kpiPayDueVal', 'kpiOtPayVal', 'kpiFedExemptVal', 'kpiUnderpayVal',
+      'rowFedRegVal', 'rowFedOtVal', 'rowFedTotalVal',
+      'rowCaRegVal', 'rowCaOt15Val', 'rowCaOt20Val', 'rowCaTotalVal',
+      'rowFedEapVal', 'rowFedShortfallVal', 'rowCaEapVal', 'rowAnnualSalaryVal',
+      'rowMinWageVal', 'rowPaystubDiffVal'
+    ];
+
+    if (!res.ok) {
+      if (res.errorField) {
+        const badEl = document.getElementById(res.errorField);
+        if (badEl) badEl.setAttribute('aria-invalid', 'true');
+      }
+      if (statusEl) {
+        statusEl.className = 'status-banner status-danger';
+        statusEl.textContent = d.errInvalidInput + (res.errorField ? ' (' + res.errorField + ')' : '');
+      }
+      OUTPUT_IDS.forEach(id => setText(id, '—'));
+      actionBtns.forEach(b => { if (b) b.disabled = true; });
+      return;
+    }
+    actionBtns.forEach(b => { if (b) b.disabled = false; });
+
+    const isCA = runtime.jurisdiction === 'CA';
+    setText('msPayDueVal', formatUsdCents(res.auditedPayDueUsd));
+    setText('msOtPayVal', formatUsdCents(res.auditedOtPayUsd));
+    setText('msExemptVal', res.fedExemptSalaryMet ? d.msMet : d.msNonExempt);
+
+    setText('kpiPayDueVal', formatUsdCents(res.auditedPayDueUsd));
+    setText('kpiOtPayVal', formatUsdCents(res.auditedOtPayUsd));
+    setText('kpiFedExemptVal', res.fedExemptSalaryMet ? d.kpiMetFed : d.kpiNonExemptFed);
+    setText('kpiUnderpayVal', formatUsdCents(res.underpaymentUsd));
+
+    setText('rowFedRegVal', `${formatUsdCents(res.fedRegularPayUsd)} (${formatHundredthsHrs(res.fedRegularHours)})`);
+    setText('rowFedOtVal', `${formatUsdCents(res.fedOt15PayUsd)} (${formatHundredthsHrs(res.fedOt15Hours)})`);
+    setText('rowFedTotalVal', formatUsdCents(res.fedWeeklyPayUsd));
+    setText('rowCaRegVal', `${formatUsdCents(res.caRegularPayUsd)} (${formatHundredthsHrs(res.caRegularHours)})`);
+    setText('rowCaOt15Val', `${formatUsdCents(res.caOt15PayUsd)} (${formatHundredthsHrs(res.caOt15Hours)})`);
+    setText('rowCaOt20Val', `${formatUsdCents(res.caOt20PayUsd)} (${formatHundredthsHrs(res.caOt20Hours)})`);
+    setText('rowCaTotalVal', formatUsdCents(res.caDailyPayUsd));
+    setText('rowFedEapVal', res.fedExemptSalaryMet ? d.valMet : d.valNonExempt);
+    setText('rowFedShortfallVal', formatUsdCents(res.fedExemptShortfallWeeklyUsd));
+    setText('rowCaEapVal', res.caExemptSalaryMet ? d.valMet : d.valNonExempt);
+    setText('rowAnnualSalaryVal', formatUsdCents(res.annualizedSalaryUsd));
+    setText('rowMinWageVal', (res.belowMinWage ? d.valMinWageLow : d.valMinWageOk) + ` (${formatUsdCents(res.minWageFloorUsd)}/hr)`);
+
+    const paidNum = Number(runtime.paystubPaidUsd);
+    if (!Number.isFinite(paidNum) || paidNum <= 0) {
+      setText('rowPaystubDiffVal', d.valNoPaystub);
+    } else if (Number(res.underpaymentUsd) > 0) {
+      setText('rowPaystubDiffVal', d.valUnderpaidPrefix + formatUsdCents(res.underpaymentUsd));
+    } else if (Number(res.overpaymentUsd) > 0) {
+      setText('rowPaystubDiffVal', d.valOverpaidPrefix + formatUsdCents(res.overpaymentUsd));
+    } else {
+      setText('rowPaystubDiffVal', d.valCompliant);
+    }
+
+    let bannerCls = 'status-ok';
+    let bannerMsg = isCA ? d.stStandardCa : d.stStandardFed;
+    if (!res.fedExemptSalaryMet) {
+      bannerCls = 'status-warn';
+      bannerMsg = d.stNonExemptFed;
+    } else if (isCA && !res.caExemptSalaryMet) {
+      bannerCls = 'status-warn';
+      bannerMsg = d.stNonExemptCa;
+    }
+    if (res.isCa7thActive) bannerMsg += d.stCa7thSuffix;
+    if (res.belowMinWage) {
+      bannerCls = 'status-danger';
+      bannerMsg += d.stMinWageSuffix;
+    }
+    if (Number(res.underpaymentUsd) > 0) {
+      bannerCls = 'status-warn';
+      bannerMsg += d.stUnderpaidSuffix;
+    }
+    if (statusEl) {
+      statusEl.className = 'status-banner ' + bannerCls;
+      statusEl.textContent = bannerMsg;
+    }
   }
-  if (Number(state.bonus) > 0) params.set('b', String(state.bonus));
-  if (state.paidGross !== '' && Number.isFinite(Number(state.paidGross))) params.set('p', String(state.paidGross));
-  params.set('h', state.hours.map(v => String(Number(v) || 0)).join(','));
-  if (state.jurisdiction === 'ca' && state.meals.some(m => m > 0)) {
-    params.set('m', state.meals.join(','));
-  }
-  return '#' + params.toString();
-}
 
-function loadSavedState() {
-  const hashState = parseHashState();
-  if (hashState) return hashState;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaultState();
-    const base = defaultState();
-    const j = US_OT_JURISDICTIONS[parsed.jurisdiction] ? parsed.jurisdiction : base.jurisdiction;
-    return {
-      schemaVersion: 1,
-      jurisdiction: j,
-      baseRate: typeof parsed.baseRate === 'string' || typeof parsed.baseRate === 'number' ? String(parsed.baseRate) : base.baseRate,
-      tipped: Boolean(parsed.tipped),
-      tips: typeof parsed.tips === 'string' || typeof parsed.tips === 'number' ? String(parsed.tips) : base.tips,
-      bonus: typeof parsed.bonus === 'string' || typeof parsed.bonus === 'number' ? String(parsed.bonus) : base.bonus,
-      paidGross: typeof parsed.paidGross === 'string' || typeof parsed.paidGross === 'number' ? String(parsed.paidGross) : '',
-      hours: Array.isArray(parsed.hours) && parsed.hours.length === 7 ? parsed.hours.map(v => String(v ?? '0')) : base.hours,
-      meals: Array.isArray(parsed.meals) && parsed.meals.length === 7 ? parsed.meals.map(v => Math.max(0, Math.min(2, Math.trunc(Number(v) || 0)))) : base.meals
+  function showToast(text) {
+    const el = document.getElementById('toastStatus');
+    if (!el) return;
+    el.textContent = text;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.textContent = ''; }, 3000);
+  }
+
+  function onFieldInput(id, raw) {
+    const trimmed = String(raw).trim();
+    const candidate = { ...runtime, ...drafts, [id]: trimmed };
+    const check = calc.compute(candidate);
+    if (check.ok) {
+      drafts = {};
+      runtime = candidate;
+      storage.setDirty(true);
+      if (storage.getState().storageOptIn) {
+        storage.writeStateV2(runtime, false);
+      }
+    } else {
+      drafts = { ...drafts, [id]: raw };
+    }
+    render();
+  }
+
+  function buildSummaryText() {
+    if (!lastResult || !lastResult.ok) return '';
+    const r = lastResult;
+    const d = getDict();
+    return [
+      d.title,
+      `${d.lblJurisdiction}: ${runtime.jurisdiction} | ${d.lblHourlyRate}: $${runtime.hourlyRateUsd}/hr | ${d.lblWeeklySalary}: $${runtime.weeklySalaryUsd}/wk`,
+      `${d.kpiPayDue}: ${formatUsdCents(r.auditedPayDueUsd)} | ${d.kpiOtPay}: ${formatUsdCents(r.auditedOtPayUsd)} | ${d.kpiFedExempt}: ${r.fedExemptSalaryMet ? d.kpiMetFed : d.kpiNonExemptFed} | ${d.kpiUnderpay}: ${formatUsdCents(r.underpaymentUsd)}`
+    ].join('\n');
+  }
+
+  function exportCsv() {
+    if (!lastResult || !lastResult.ok) return;
+    const r = lastResult;
+    const d = getDict();
+    const colItem = currentLang === 'zh-TW' ? '項目' : (currentLang === 'es' ? 'Concepto' : 'Metric');
+    const colVal = currentLang === 'zh-TW' ? '數值' : (currentLang === 'es' ? 'Valor' : 'Value');
+    const rows = [
+      [colItem, colVal],
+      ['Rule Set', calc.LAW_META.ruleSetId],
+      [d.lblJurisdiction, runtime.jurisdiction],
+      [d.lblHourlyRate, runtime.hourlyRateUsd],
+      [d.lblWeeklyHours, runtime.weeklyHours],
+      [d.lblSingleDayHours, runtime.singleDayHours],
+      [d.lblSeventhDay, runtime.seventhDayWorked],
+      [d.lblWeeklySalary, runtime.weeklySalaryUsd],
+      [d.lblPaystubPaid, runtime.paystubPaidUsd],
+      [d.kpiPayDue, formatUsdCents(r.auditedPayDueUsd)],
+      [d.kpiOtPay, formatUsdCents(r.auditedOtPayUsd)],
+      [d.rowFedReg, formatUsdCents(r.fedRegularPayUsd)],
+      [d.rowFedOt, formatUsdCents(r.fedOt15PayUsd)],
+      [d.rowFedTotal, formatUsdCents(r.fedWeeklyPayUsd)],
+      [d.rowCaReg, formatUsdCents(r.caRegularPayUsd)],
+      [d.rowCaOt15, formatUsdCents(r.caOt15PayUsd)],
+      [d.rowCaOt20, formatUsdCents(r.caOt20PayUsd)],
+      [d.rowCaTotal, formatUsdCents(r.caDailyPayUsd)],
+      [d.rowFedEap, r.fedExemptSalaryMet ? 'MET' : 'NON_EXEMPT'],
+      [d.rowFedShortfall, formatUsdCents(r.fedExemptShortfallWeeklyUsd)],
+      [d.rowCaEap, r.caExemptSalaryMet ? 'MET' : 'NON_EXEMPT'],
+      [d.rowAnnualSalary, formatUsdCents(r.annualizedSalaryUsd)],
+      [d.kpiUnderpay, formatUsdCents(r.underpaymentUsd)]
+    ];
+    shell.exportCsvFile('us-ot-audit-2026.csv', rows);
+    showToast(d.csvDone);
+  }
+
+  function boot() {
+    const relEl = document.getElementById('activeVersion');
+    if (relEl && typeof RELEASE === 'string') relEl.textContent = RELEASE;
+
+    const savedLang = storage.safeGet(STORAGE_KEYS.lang);
+    const initialLang = (savedLang.ok && (savedLang.value === 'en' || savedLang.value === 'es' || savedLang.value === 'zh-TW'))
+      ? savedLang.value
+      : 'en';
+
+    const booted = storage.bootFromStorage();
+    if (booted.restored && booted.runtime) runtime = booted.runtime;
+
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', e => onFieldInput(id, e.target.value));
+        el.addEventListener('change', e => onFieldInput(id, e.target.value));
+      }
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        if (!PRESETS[key]) return;
+        armUndo(runtime, drafts);
+        runtime = { ...createDefaultState(), ...PRESETS[key] };
+        drafts = {};
+        if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+        render();
+      });
+    });
+
+    document.getElementById('resetBtn')?.addEventListener('click', () => {
+      armUndo(runtime, drafts);
+      runtime = createDefaultState();
+      drafts = {};
+      if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+      render();
+    });
+
+    document.getElementById('langSelect')?.addEventListener('change', e => setLang(e.target.value, true));
+
+    document.getElementById('saveToggle')?.addEventListener('change', e => {
+      if (e.target.checked) {
+        if (storage.getState().storageCorruptError) { e.target.checked = false; render(); return; }
+        storage.setPendingClearConfirm(false);
+        storage.writeStateV2(runtime, true);
+      } else {
+        e.target.checked = true;
+        storage.setPendingClearConfirm(true);
+      }
+      render();
+    });
+
+    document.getElementById('clearSavedBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(true);
+      render();
+    });
+    document.getElementById('confirmClearBtn')?.addEventListener('click', () => {
+      storage.clearAllAppStorage();
+      render();
+    });
+    document.getElementById('cancelClearBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(false);
+      render();
+    });
+
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    document.getElementById('closeManualCopyBtn')?.addEventListener('click', () => {
+      if (mBox) mBox.hidden = true;
+      if (mArea) mArea.value = '';
+    });
+
+    document.getElementById('copyBtn')?.addEventListener('click', async () => {
+      const text = buildSummaryText();
+      if (!text) return;
+      const ok = await shell.copyTextWithFallback(text, mBox, mArea);
+      showToast(ok ? getDict().copied : getDict().copyFailed);
+    });
+
+    document.getElementById('csvBtn')?.addEventListener('click', exportCsv);
+
+    document.getElementById('shareBtn')?.addEventListener('click', async () => {
+      const url = shell.getCleanShareUrl('us-ot-audit', location);
+      const ok = await shell.copyTextWithFallback(url, mBox, mArea);
+      showToast(ok ? getDict().shared : getDict().copyFailed);
+    });
+
+    document.getElementById('printBtn')?.addEventListener('click', () => window.print());
+
+    const dialog = document.getElementById('aboutDialog');
+    document.getElementById('aboutBtn')?.addEventListener('click', () => dialog?.showModal?.());
+    document.getElementById('closeAboutBtn')?.addEventListener('click', () => dialog?.close?.());
+
+    window.addEventListener('storage', e => {
+      if (storage.handleCrossTabStorageEvent(e)) render();
+    });
+
+    globalThis.webAppCanReload = () => {
+      const st = storage.getState();
+      return !st.dirtyUnsaved && !st.conflictPending && Object.keys(drafts).length === 0;
     };
-  } catch {
-    return defaultState();
-  }
-}
-
-let state = loadSavedState();
-
-function persistState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch { /* ignore storage quota or private mode blocks */ }
-}
-
-function applyStateToInputs() {
-  el('jurisdiction').value = state.jurisdiction;
-  el('baseRate').value = state.baseRate;
-  el('tippedToggle').checked = Boolean(state.tipped);
-  el('tipsInput').value = state.tips;
-  el('bonusInput').value = state.bonus;
-  el('paidInput').value = state.paidGross;
-  for (let i = 0; i < 7; i++) {
-    el(DAY_HOUR_IDS[i]).value = state.hours[i];
-  }
-}
-
-function readInputsIntoState() {
-  state.jurisdiction = el('jurisdiction').value;
-  state.baseRate = el('baseRate').value;
-  state.tipped = el('tippedToggle').checked;
-  state.tips = el('tipsInput').value;
-  state.bonus = el('bonusInput').value;
-  state.paidGross = el('paidInput').value;
-  for (let i = 0; i < 7; i++) {
-    state.hours[i] = el(DAY_HOUR_IDS[i]).value;
-  }
-}
-
-function renderAudit() {
-  const result = auditTimecard({
-    jurisdiction: state.jurisdiction,
-    baseRate: state.baseRate,
-    tipped: state.tipped,
-    tips: state.tips,
-    bonus: state.bonus,
-    paidGross: state.paidGross,
-    hours: state.hours,
-    meals: state.meals
-  });
-  lastResult = result;
-  const rule = result.rule;
-
-  // Dynamic input labels & CA meal buttons
-  el('ruleMinHint').textContent = `${formatMoney(rule.minWage)}/hr floor`;
-  el('rateLabel').textContent = state.tipped ? 'Direct Cash Wage ($/hr)' : 'Base Hourly Rate ($/hr)';
-  el('tippedFields').hidden = !state.tipped;
-  if (state.tipped) {
-    el('tipRuleHint').textContent = rule.maxTipCredit > 0
-      ? `Min cash ${formatMoney(rule.minCashTipped)}/hr · Max tip credit ${formatMoney(rule.maxTipCredit)}/hr · 29 CFR § 531.60 OT uses full regular rate.`
-      : `${rule.shortName} prohibits tip credits ($0.00 max). Employer must pay full ${formatMoney(rule.minWage)}/hr cash.`;
+    setLang(initialLang, false);
   }
 
-  for (let i = 0; i < 7; i++) {
-    const btn = el(MEAL_BTN_IDS[i]);
-    const count = state.meals[i] || 0;
-    btn.hidden = !rule.mealPenalty;
-    btn.textContent = count === 0 ? '0 meals' : count === 1 ? '1 meal' : '2 meals';
-    btn.dataset.active = count > 0 ? 'true' : 'false';
-  }
-
-  el('totalHoursHead').textContent = `${formatHours(result.totalHours)}h total`;
-  el('lawfulDue').textContent = formatMoney(result.lawfulGrossDue);
-
-  const statusPill = el('auditStatus');
-  statusPill.dataset.status = result.status;
-  statusPill.textContent = result.status === 'underpaid'
-    ? 'Underpayment Flagged'
-    : result.status === 'compliant'
-      ? 'Compliant'
-      : result.status === 'warning'
-        ? 'Rule Alert'
-        : 'Estimate';
-
-  const deltaRow = el('deltaRow');
-  if (result.delta !== null) {
-    deltaRow.hidden = false;
-    if (result.delta > 0.01) {
-      deltaRow.dataset.status = 'underpaid';
-      el('deltaLabel').textContent = 'Potential Underpayment Owed';
-      el('auditDelta').textContent = formatMoney(result.delta);
-    } else if (result.delta < -0.01) {
-      deltaRow.dataset.status = 'compliant';
-      el('deltaLabel').textContent = 'Above Statutory Floor By';
-      el('auditDelta').textContent = formatMoney(Math.abs(result.delta));
-    } else {
-      deltaRow.dataset.status = 'compliant';
-      el('deltaLabel').textContent = 'Audit Difference';
-      el('auditDelta').textContent = '$0.00';
-    }
-  } else {
-    deltaRow.hidden = true;
-    deltaRow.dataset.status = '';
-  }
-
-  const otSum = result.ot15Hours + result.ot20Hours;
-  el('outHours').textContent = `${formatHours(result.straightHours)}h / ${formatHours(otSum)}h` +
-    (result.ot20Hours > 0 ? ` (${formatHours(result.ot20Hours)}h 2×)` : '');
-  el('outRegRate').textContent = `${formatMoney(result.regularRate)}/hr`;
-  el('outOtPay').textContent = formatMoney(result.ot15Premium + result.ot20Premium);
-
-  const extraSum = result.mealPenaltyPay + result.tipMakeUpDue;
-  if (rule.mealPenalty && !state.tipped) {
-    el('extraLabel').textContent = `Meal Penalties (${result.mealPenaltyCount})`;
-  } else if (state.tipped && !rule.mealPenalty) {
-    el('extraLabel').textContent = 'Tip Make-Up Due';
-  } else {
-    el('extraLabel').textContent = 'Penalties / Make-Up';
-  }
-  el('outExtras').textContent = formatMoney(extraSum);
-
-  const list = el('flagsList');
-  list.replaceChildren();
-  const items = result.flags.length ? result.flags : [{
-    severity: 'info',
-    text: `Standard ${rule.shortName} rate applied (${formatHours(result.totalHours)}h straight time, no overtime triggered).`
-  }];
-  for (const item of items) {
-    const li = document.createElement('li');
-    li.dataset.severity = item.severity || 'info';
-    li.textContent = item.text;
-    list.append(li);
-  }
-}
-
-function updateAndSave() {
-  dirtyState = true;
-  readInputsIntoState();
-  persistState();
-  renderAudit();
-}
-
-function applyPreset(sample) {
-  dirtyState = true;
-  state = {
-    schemaVersion: 1,
-    jurisdiction: sample.jurisdiction,
-    baseRate: String(sample.baseRate),
-    tipped: Boolean(sample.tipped),
-    tips: String(sample.tips),
-    bonus: String(sample.bonus),
-    paidGross: sample.paidGross === null || sample.paidGross === undefined ? '' : String(sample.paidGross),
-    hours: sample.hours.map(String),
-    meals: [...sample.meals]
-  };
-  applyStateToInputs();
-  persistState();
-  renderAudit();
-  showToast(`Loaded sample: ${sample.label}`);
-}
-
-async function copyTextSafe(text, okMessage) {
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(text);
-      showToast(okMessage);
-      return true;
-    }
-  } catch { /* fallback below */ }
-  try {
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.setAttribute('readonly', '');
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.append(area);
-    area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    if (ok) {
-      showToast(okMessage);
-      return true;
-    }
-  } catch { /* ignore */ }
-  showToast('Clipboard unavailable — select and copy text manually.');
-  return false;
-}
-
-function wireEvents() {
-  el('releaseTag').textContent = (typeof RELEASE === 'string' ? RELEASE : 'v001') + ' · Beta';
-  const activeVer = el('activeVersion');
-  if (activeVer) activeVer.textContent = typeof RELEASE === 'string' ? RELEASE : 'v001';
-
-  const fb = el('feedback');
-  if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : 'v001';
-    const params = new URLSearchParams({ app: 'us-ot-audit', v: ver, lang: 'en' });
-    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
-  }
-
-  for (const [key, field] of Object.entries(messages.en)) {
-    for (const node of document.querySelectorAll(`[data-text="${key}"]`)) {
-      node.textContent = field;
-    }
-  }
-
-  el('jurisdiction').addEventListener('change', () => {
-    const nextRule = US_OT_JURISDICTIONS[el('jurisdiction').value];
-    if (nextRule && state.tipped) {
-      state.baseRate = String(nextRule.minCashTipped);
-      el('baseRate').value = state.baseRate;
-    }
-    updateAndSave();
-  });
-
-  el('tippedToggle').addEventListener('change', () => {
-    const rule = US_OT_JURISDICTIONS[el('jurisdiction').value] || US_OT_JURISDICTIONS.ca;
-    const isTipped = el('tippedToggle').checked;
-    if (isTipped && Number(el('baseRate').value) >= rule.minWage) {
-      el('baseRate').value = String(rule.minCashTipped);
-    } else if (!isTipped && Number(el('baseRate').value) < rule.minWage) {
-      el('baseRate').value = String(Math.max(20, rule.minWage));
-    }
-    updateAndSave();
-  });
-
-  for (const id of ['baseRate', 'tipsInput', 'bonusInput', 'paidInput']) {
-    el(id).addEventListener('input', updateAndSave);
-  }
-  for (let i = 0; i < 7; i++) {
-    el(DAY_HOUR_IDS[i]).addEventListener('input', updateAndSave);
-    el(MEAL_BTN_IDS[i]).addEventListener('click', () => {
-      dirtyState = true;
-      state.meals[i] = ((state.meals[i] || 0) + 1) % 3;
-      persistState();
-      renderAudit();
-    });
-  }
-
-  el('sampleCaMeal').addEventListener('click', () => applyPreset(US_OT_SAMPLES.ca_meal));
-  el('sampleTipped').addEventListener('click', () => applyPreset(US_OT_SAMPLES.tipped_trap));
-  el('sampleCaSeventh').addEventListener('click', () => applyPreset(US_OT_SAMPLES.ca_seventh_bonus));
-
-  el('fillStandard').addEventListener('click', () => {
-    dirtyState = true;
-    state.hours = ['8', '8', '8', '8', '8', '0', '0'];
-    state.meals = [0, 0, 0, 0, 0, 0, 0];
-    applyStateToInputs();
-    persistState();
-    renderAudit();
-    showToast('Filled Mon–Fri 8h (40h week)');
-  });
-
-  el('clearCard').addEventListener('click', () => {
-    undoSnapshot = JSON.parse(JSON.stringify(state));
-    state.hours = ['0', '0', '0', '0', '0', '0', '0'];
-    state.meals = [0, 0, 0, 0, 0, 0, 0];
-    state.bonus = '0';
-    state.tips = '0';
-    state.paidGross = '';
-    applyStateToInputs();
-    persistState();
-    renderAudit();
-    showToast('Timecard cleared', 4200, () => {
-      if (!undoSnapshot) return;
-      state = undoSnapshot;
-      undoSnapshot = null;
-      applyStateToInputs();
-      persistState();
-      renderAudit();
-      showToast('Timecard restored');
-    });
-  });
-
-  el('copyAudit').addEventListener('click', () => {
-    if (!lastResult) return;
-    copyTextSafe(formatAuditText(lastResult), 'Audit summary copied');
-  });
-
-  el('shareLink').addEventListener('click', async () => {
-    if (!lastResult) return;
-    const hash = encodeHashState(state);
-    if (location.protocol !== 'file:') {
-      try { history.replaceState(null, '', hash); } catch {}
-    }
-    const shareUrl = location.protocol === 'file:'
-      ? hash
-      : location.origin + location.pathname + hash;
-    const shareText = `${formatAuditText(lastResult)}\n\nScenario: ${shareUrl}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: 'FLSA & State Overtime Audit',
-          text: formatAuditText(lastResult),
-          url: location.protocol === 'file:' ? undefined : shareUrl
-        });
-        showToast('Scenario shared');
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-      }
-    }
-    copyTextSafe(shareText, 'Scenario link & summary copied');
-  });
-
-  el('help').addEventListener('click', () => dialog.showModal());
-  document.addEventListener('keydown', event => {
-    if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      const tag = document.activeElement?.tagName;
-      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && !dialog.open) {
-        dialog.showModal();
-      }
-    }
-  });
-}
-
-window.addEventListener('error', () => {
-  showToast('Unexpected error — tap Clear or reload if needed.', 3500);
-});
-
-applyStateToInputs();
-wireEvents();
-renderAudit();
-
-;(() => {
-  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
-  if (!b || b.dataset.boundShareApp) return;
-  b.dataset.boundShareApp = '1';
-  b.addEventListener('click', async () => {
-    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
-    const title = document.title || '';
-    try {
-      if (navigator.share) { await navigator.share({ title, url: u }); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
-  });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();

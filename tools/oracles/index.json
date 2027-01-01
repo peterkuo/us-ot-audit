@@ -1,0 +1,1293 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "us-ot-audit",
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "1,000.00",
+        null
+      ],
+      "min": "0",
+      "max": "100000000",
+      "extra": [
+        [
+          "0",
+          0
+        ],
+        [
+          "0.00",
+          0
+        ],
+        [
+          "20.00",
+          2000
+        ],
+        [
+          "684.00",
+          68400
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "20.123",
+          null
+        ]
+      ],
+      "basis": "US-OT-USD: Strict non-negative USD parser (0.00..1000000.00, 2 decimal places / cents, ungrouped, unsigned)"
+    },
+    "fields": {
+      "jurisdictionField": {
+        "field": "jurisdiction",
+        "outputId": "auditedPayDueUsd",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "CA",
+          22000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "NY",
+            null
+          ],
+          [
+            "federal",
+            null
+          ]
+        ],
+        "basis": "Jurisdiction enum (FEDERAL / CA)"
+      },
+      "hourlyRateField": {
+        "field": "hourlyRateUsd",
+        "outputId": "fedWeeklyPayUsd",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "20.00",
+          95000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "0.00",
+            null
+          ],
+          [
+            "-1.00",
+            null
+          ],
+          [
+            "10000.01",
+            null
+          ],
+          [
+            "1,000.00",
+            null
+          ],
+          [
+            "20.123",
+            null
+          ]
+        ],
+        "basis": "Hourly rate in USD (0.01..10000.00, ungrouped, <=2dp)"
+      },
+      "weeklyHoursField": {
+        "field": "weeklyHours",
+        "outputId": "fedWeeklyPayUsd",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "45.00",
+          95000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-0.01",
+            null
+          ],
+          [
+            "168.01",
+            null
+          ],
+          [
+            "45.123",
+            null
+          ]
+        ],
+        "basis": "Weekly hours worked (0.00..168.00, <=2dp)"
+      },
+      "singleDayHoursField": {
+        "field": "singleDayHours",
+        "outputId": "caDailyPayUsd",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "10.00",
+          22000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-0.01",
+            null
+          ],
+          [
+            "24.01",
+            null
+          ],
+          [
+            "10.123",
+            null
+          ]
+        ],
+        "basis": "Single-day hours worked (0.00..24.00, <=2dp)"
+      },
+      "seventhDayField": {
+        "field": "seventhDayWorked",
+        "outputId": "isCa7thActive",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "no",
+          false
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "true",
+            null
+          ],
+          [
+            "maybe",
+            null
+          ]
+        ],
+        "basis": "7th consecutive workday toggle enum (no / yes)"
+      },
+      "weeklySalaryField": {
+        "field": "weeklySalaryUsd",
+        "outputId": "fedExemptSalaryMet",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "600.00",
+          false
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1.00",
+            null
+          ],
+          [
+            "1000000.01",
+            null
+          ],
+          [
+            "1,000.00",
+            null
+          ],
+          [
+            "684.123",
+            null
+          ]
+        ],
+        "basis": "Weekly salary for EAP exempt floor test (0.00..1000000.00, ungrouped, <=2dp)"
+      },
+      "paystubPaidField": {
+        "field": "paystubPaidUsd",
+        "outputId": "underpaymentUsd",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "900.00",
+          5000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1.00",
+            null
+          ],
+          [
+            "1000000.01",
+            null
+          ],
+          [
+            "1,000.00",
+            null
+          ],
+          [
+            "900.123",
+            null
+          ]
+        ],
+        "basis": "Paystub wages paid in USD (0.00..1000000.00, ungrouped, <=2dp)"
+      }
+    },
+    "boundaries": {
+      "fedExemptFloor684": {
+        "field": "weeklySalaryUsd",
+        "outputId": "fedExemptSalaryMet",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "683.99",
+          false
+        ],
+        "at": [
+          "684.00",
+          true
+        ],
+        "after": [
+          "684.01",
+          true
+        ],
+        "basis": "29 CFR 541.600 Federal EAP exempt salary floor $684.00/week ($35,568/yr): $683.99 -> false (non-exempt OT eligible); $684.00 -> true"
+      },
+      "fedWeekly40hThreshold": {
+        "field": "weeklyHours",
+        "outputId": "fedOt15Hours",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "39.99",
+          0
+        ],
+        "at": [
+          "40.00",
+          0
+        ],
+        "after": [
+          "40.01",
+          1
+        ],
+        "basis": "FLSA 29 U.S.C. 207 weekly 40h threshold: <=40.00h -> 0 OT; 40.01h -> 0.01h (1 hundredth) @ 1.5x"
+      },
+      "caDaily8hThreshold": {
+        "field": "singleDayHours",
+        "outputId": "caDailyPayUsd",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "8.00",
+          16000
+        ],
+        "at": [
+          "8.01",
+          16030
+        ],
+        "after": [
+          "12.01",
+          28040
+        ],
+        "basis": "CA Lab. Code 510 daily >8h (1.5x) & >12h (2.0x) at $20/hr: 8.00h=$160.00; 8.01h=$160.30; 12.01h=$280.40"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "O01",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedRegularHours": 4000,
+        "fedOt15Hours": 500,
+        "fedRegularPayUsd": 80000,
+        "fedOt15PayUsd": 15000,
+        "fedWeeklyPayUsd": 95000,
+        "auditedPayDueUsd": 95000,
+        "fedExemptSalaryMet": true,
+        "belowMinWage": false
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 1: Federal $20/hr, 45 hrs/wk -> $950.00 — 40*20 + 5*30 = 800 + 150 = $950.00"
+      ]
+    },
+    {
+      "id": "O02",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "600.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedExemptSalaryMet": false,
+        "caExemptSalaryMet": false,
+        "fedExemptShortfallWeeklyUsd": 8400,
+        "annualizedSalaryUsd": 3120000,
+        "activeExemptSalaryMet": false
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 2: Federal EAP exempt floor $600/wk < $684/wk -> non-exempt — $600.00/wk < $684.00/wk ($84/wk shortfall) -> non-exempt OT eligible"
+      ]
+    },
+    {
+      "id": "O03",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "caRegularHours": 800,
+        "caOt15Hours": 200,
+        "caOt20Hours": 0,
+        "caRegularPayUsd": 16000,
+        "caOt15PayUsd": 6000,
+        "caOt20PayUsd": 0,
+        "caDailyPayUsd": 22000,
+        "auditedPayDueUsd": 22000
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 3: CA single day $20/hr, 10 hrs -> $220.00 — 8*20 + 2*30 = 160 + 60 = $220.00"
+      ]
+    },
+    {
+      "id": "O04",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "14.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "caRegularHours": 800,
+        "caOt15Hours": 400,
+        "caOt20Hours": 200,
+        "caRegularPayUsd": 16000,
+        "caOt15PayUsd": 12000,
+        "caOt20PayUsd": 8000,
+        "caDailyPayUsd": 36000,
+        "auditedPayDueUsd": 36000
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 4: CA single day $20/hr, 14 hrs -> $360.00 — 8*20 + 4*30 + 2*40 = 160 + 120 + 80 = $360.00"
+      ]
+    },
+    {
+      "id": "O05",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "40.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedRegularHours": 4000,
+        "fedOt15Hours": 0,
+        "fedRegularPayUsd": 80000,
+        "fedOt15PayUsd": 0,
+        "fedWeeklyPayUsd": 80000,
+        "auditedPayDueUsd": 80000
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "LAW-SPEC Case 5: Federal $20/hr, 40 hrs/wk -> $800.00 ($0 OT) — 40*20 = $800.00, 0 OT hours"
+      ]
+    },
+    {
+      "id": "O06",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "683.99",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedExemptSalaryMet": false,
+        "fedExemptShortfallWeeklyUsd": 1,
+        "activeExemptSalaryMet": false
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "Federal EAP cliff below: $683.99/wk -> non-exempt ($0.01 shortfall) — $683.99 < $684.00 -> non-exempt"
+      ]
+    },
+    {
+      "id": "O07",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedExemptSalaryMet": true,
+        "fedExemptShortfallWeeklyUsd": 0,
+        "annualizedSalaryUsd": 3556800,
+        "activeExemptSalaryMet": true
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "Federal EAP cliff exact: $684.00/wk ($35,568/yr) -> meets floor — $684.00 * 52 = $35,568.00/yr meets federal EAP floor"
+      ]
+    },
+    {
+      "id": "O08",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.01",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedExemptSalaryMet": true,
+        "fedExemptShortfallWeeklyUsd": 0,
+        "activeExemptSalaryMet": true
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "Federal EAP cliff above: $684.01/wk -> meets floor — $684.01 >= $684.00 -> meets federal EAP floor"
+      ]
+    },
+    {
+      "id": "O09",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "0.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedExemptSalaryMet": false,
+        "caExemptSalaryMet": false,
+        "fedExemptShortfallWeeklyUsd": 68400,
+        "annualizedSalaryUsd": 0
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "Zero weekly salary ($0.00/wk) -> non-exempt with full $684 shortfall — $0 salary -> $684.00/wk shortfall"
+      ]
+    },
+    {
+      "id": "O10",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "1351.99",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedExemptSalaryMet": true,
+        "caExemptSalaryMet": false,
+        "activeExemptFloorWeeklyUsd": 135200,
+        "activeExemptSalaryMet": false
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "CA EAP exempt cliff below: $1,351.99/wk -> meets Federal, fails CA — $1,351.99 >= $684 Fed, < $1,352 CA (2x $16.90 x 40h)"
+      ]
+    },
+    {
+      "id": "O11",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "1352.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedExemptSalaryMet": true,
+        "caExemptSalaryMet": true,
+        "annualizedSalaryUsd": 7030400,
+        "activeExemptSalaryMet": true
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "CA EAP exempt cliff exact: $1,352.00/wk ($70,304/yr) -> meets both — $1,352.00 * 52 = $70,304.00/yr meets 2026 CA EAP floor"
+      ]
+    },
+    {
+      "id": "O12",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "0.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedRegularHours": 0,
+        "fedOt15Hours": 0,
+        "fedWeeklyPayUsd": 0,
+        "auditedPayDueUsd": 0
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "Federal 0.00 weekly hours -> $0.00 — Zero hours yields $0.00"
+      ]
+    },
+    {
+      "id": "O13",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "39.99",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedRegularHours": 3999,
+        "fedOt15Hours": 0,
+        "fedRegularPayUsd": 79980,
+        "fedOt15PayUsd": 0,
+        "fedWeeklyPayUsd": 79980
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "Federal 39.99 weekly hours -> $799.80, 0 OT — 39.99 * $20 = $799.80"
+      ]
+    },
+    {
+      "id": "O14",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "40.01",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedRegularHours": 4000,
+        "fedOt15Hours": 1,
+        "fedRegularPayUsd": 80000,
+        "fedOt15PayUsd": 30,
+        "fedWeeklyPayUsd": 80030
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "Federal 40.01 weekly hours -> $800.30 (0.01h OT) — 40*20 + 0.01*30 = $800.30"
+      ]
+    },
+    {
+      "id": "O15",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "25.00",
+        "weeklyHours": "60.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedRegularPayUsd": 100000,
+        "fedOt15PayUsd": 75000,
+        "fedWeeklyPayUsd": 175000
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "Federal 60.00 weekly hours at $25/hr -> $1,750.00 — 40*25 + 20*37.50 = 1000 + 750 = $1,750.00"
+      ]
+    },
+    {
+      "id": "O16",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "15.33",
+        "weeklyHours": "42.50",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedRegularPayUsd": 61320,
+        "fedOt15PayUsd": 5749,
+        "fedWeeklyPayUsd": 67069
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "Federal fractional rate HALF_UP rounding: $15.33/hr, 42.50h -> $670.69 — 40*15.33 = 613.20; 2.5*15.33*1.5 = 57.4875 -> 57.49; sum = $670.69"
+      ]
+    },
+    {
+      "id": "O17",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "7.25",
+        "weeklyHours": "168.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "fedRegularHours": 4000,
+        "fedOt15Hours": 12800,
+        "fedRegularPayUsd": 29000,
+        "fedOt15PayUsd": 139200,
+        "fedWeeklyPayUsd": 168200,
+        "belowMinWage": false
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "Federal max 168.00h/wk at $7.25/hr -> $1,682.00 — 40*7.25=290 + 128*10.875=1392 -> $1,682.00"
+      ]
+    },
+    {
+      "id": "O18",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "0.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "caRegularHours": 0,
+        "caOt15Hours": 0,
+        "caOt20Hours": 0,
+        "caDailyPayUsd": 0,
+        "auditedPayDueUsd": 0
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "CA 0.00 single-day hours -> $0.00 — Zero daily hours yields $0.00"
+      ]
+    },
+    {
+      "id": "O19",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "8.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "caRegularHours": 800,
+        "caOt15Hours": 0,
+        "caOt20Hours": 0,
+        "caDailyPayUsd": 16000
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "CA 8.00 single-day hours -> $160.00 (no OT) — 8*20 = $160.00 straight time"
+      ]
+    },
+    {
+      "id": "O20",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "8.01",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "caRegularHours": 800,
+        "caOt15Hours": 1,
+        "caOt20Hours": 0,
+        "caRegularPayUsd": 16000,
+        "caOt15PayUsd": 30,
+        "caDailyPayUsd": 16030
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "CA 8.01 single-day hours -> $160.30 (0.01h @ 1.5x) — 8*20 + 0.01*30 = $160.30"
+      ]
+    },
+    {
+      "id": "O21",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "12.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "caRegularHours": 800,
+        "caOt15Hours": 400,
+        "caOt20Hours": 0,
+        "caRegularPayUsd": 16000,
+        "caOt15PayUsd": 12000,
+        "caOt20PayUsd": 0,
+        "caDailyPayUsd": 28000
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "CA 12.00 single-day hours -> $280.00 (4h @ 1.5x, 0h @ 2.0x) — 8*20 + 4*30 = $280.00"
+      ]
+    },
+    {
+      "id": "O22",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "12.01",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "caRegularHours": 800,
+        "caOt15Hours": 400,
+        "caOt20Hours": 1,
+        "caOt20PayUsd": 40,
+        "caDailyPayUsd": 28040
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "CA 12.01 single-day hours -> $280.40 (0.01h @ 2.0x) — 8*20 + 4*30 + 0.01*40 = $280.40"
+      ]
+    },
+    {
+      "id": "O23",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "16.90",
+        "weeklyHours": "45.00",
+        "singleDayHours": "16.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "caRegularPayUsd": 13520,
+        "caOt15PayUsd": 10140,
+        "caOt20PayUsd": 13520,
+        "caDailyPayUsd": 37180,
+        "belowMinWage": false
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "CA 16.00 single-day hours at $16.90/hr (2026 CA min wage) -> $371.80 — 8*16.90=135.20 + 4*25.35=101.40 + 4*33.80=135.20 = $371.80"
+      ]
+    },
+    {
+      "id": "O24",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "24.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "caRegularHours": 800,
+        "caOt15Hours": 400,
+        "caOt20Hours": 1200,
+        "caRegularPayUsd": 16000,
+        "caOt15PayUsd": 12000,
+        "caOt20PayUsd": 48000,
+        "caDailyPayUsd": 76000
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "CA 24.00 max single-day hours at $20/hr -> $760.00 — 8*20 + 4*30 + 12*40 = 160 + 120 + 480 = $760.00"
+      ]
+    },
+    {
+      "id": "O25",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "8.00",
+        "seventhDayWorked": "yes",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "isCa7thActive": true,
+        "caRegularHours": 0,
+        "caOt15Hours": 800,
+        "caOt20Hours": 0,
+        "caOt15PayUsd": 24000,
+        "caDailyPayUsd": 24000
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "CA 7th consecutive day, 8h shift (45h wk) -> all 8h @ 1.5x = $240.00 — CA 7th day first 8h @ 1.5x = 8*30 = $240.00"
+      ]
+    },
+    {
+      "id": "O26",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "yes",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "isCa7thActive": true,
+        "caRegularHours": 0,
+        "caOt15Hours": 800,
+        "caOt20Hours": 200,
+        "caOt15PayUsd": 24000,
+        "caOt20PayUsd": 8000,
+        "caDailyPayUsd": 32000,
+        "auditedPayDueUsd": 32000
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "CA 7th consecutive day, 10h shift (45h wk) -> 8h@1.5x + 2h@2.0x = $320.00 — CA 7th day: 8*30 + 2*40 = $320.00"
+      ]
+    },
+    {
+      "id": "O27",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "30.00",
+        "singleDayHours": "6.00",
+        "seventhDayWorked": "yes",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "isCa7thActive": false,
+        "caRegularHours": 600,
+        "caOt15Hours": 0,
+        "caOt20Hours": 0,
+        "caDailyPayUsd": 12000
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "CA 7th-day small-week exemption: 30h wk & 6h day -> straight time $120.00 — CA IWC small-week exemption (<=30h/wk AND <=6h/day) -> straight time $120.00"
+      ]
+    },
+    {
+      "id": "O28",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "30.01",
+        "singleDayHours": "6.00",
+        "seventhDayWorked": "yes",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "isCa7thActive": true,
+        "caRegularHours": 0,
+        "caOt15Hours": 600,
+        "caDailyPayUsd": 18000
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "CA 7th-day exemption broken by weeklyHours=30.01 -> 6h @ 1.5x = $180.00 — weeklyHours > 30 breaks 7th-day exemption -> 6*30 = $180.00"
+      ]
+    },
+    {
+      "id": "O29",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "28.00",
+        "singleDayHours": "6.01",
+        "seventhDayWorked": "yes",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "isCa7thActive": true,
+        "caRegularHours": 0,
+        "caOt15Hours": 601,
+        "caDailyPayUsd": 18030
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "CA 7th-day exemption broken by singleDayHours=6.01 -> 6.01h @ 1.5x = $180.30 — singleDayHours > 6 breaks 7th-day exemption -> 6.01*30 = $180.30"
+      ]
+    },
+    {
+      "id": "O30",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "yes",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "isCa7thActive": false,
+        "fedWeeklyPayUsd": 95000,
+        "auditedPayDueUsd": 95000
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "7th-day toggle ignored in FEDERAL jurisdiction — FLSA has no 7th-day premium rule; weekly >40h applies"
+      ]
+    },
+    {
+      "id": "O31",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "900.00"
+      },
+      "expected": {
+        "auditedPayDueUsd": 95000,
+        "underpaymentUsd": 5000,
+        "overpaymentUsd": 0
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "Paystub underpayment audit: $900 paid vs $950 due -> $50.00 underpayment — $950 due - $900 paid = $50.00 underpayment"
+      ]
+    },
+    {
+      "id": "O32",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-06-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "20.00",
+        "weeklyHours": "45.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "1000.00"
+      },
+      "expected": {
+        "auditedPayDueUsd": 95000,
+        "underpaymentUsd": 0,
+        "overpaymentUsd": 5000
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "Paystub overpayment audit: $1,000 paid vs $950 due -> $50.00 above floor — $1,000 paid - $950 due = $50.00 above statutory floor"
+      ]
+    },
+    {
+      "id": "O33",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-01-01",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "CA",
+        "hourlyRateUsd": "16.89",
+        "weeklyHours": "45.00",
+        "singleDayHours": "8.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "minWageFloorUsd": 1690,
+        "belowMinWage": true,
+        "caDailyPayUsd": 13512
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "Min wage alert boundary: Federal $7.24/hr flagged, CA $16.89/hr flagged (2026-01-01) — $16.89 < $16.90 CA 2026 min wage -> belowMinWage=true"
+      ]
+    },
+    {
+      "id": "O34",
+      "kind": "statutory-scenario",
+      "origin": "independent-hand-calculation",
+      "evaluationDate": "2026-12-31",
+      "ruleVersion": "us-ot-audit-2026",
+      "input": {
+        "jurisdiction": "FEDERAL",
+        "hourlyRateUsd": "7.24",
+        "weeklyHours": "40.00",
+        "singleDayHours": "10.00",
+        "seventhDayWorked": "no",
+        "weeklySalaryUsd": "684.00",
+        "paystubPaidUsd": "0.00"
+      },
+      "expected": {
+        "minWageFloorUsd": 725,
+        "belowMinWage": true,
+        "fedWeeklyPayUsd": 28960
+      },
+      "sourceRefs": [
+        "https://www.dol.gov/agencies/whd/overtime"
+      ],
+      "derivation": [
+        "Active window end 2026-12-31 Federal min wage $7.24/hr flagged — $7.24 < $7.25 Federal min wage -> belowMinWage=true"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "slug": "us-ot-audit",
+  "region": "US",
+  "modelFamily": "M02",
+  "defaultLang": "en",
+  "themeColor": "#0f766e",
+  "bgColor": "#f7f7f4",
+  "displayNameEn": "US Overtime & Exempt Audit",
+  "displayNameZh": "美國加班費與豁免門檻稽核",
+  "shortName": "US OT Audit 2026",
+  "descriptionEn": "Audit 2026 US Federal FLSA (1.5× over 40h/week, $684/week / $35,568/year EAP exempt salary floor) and California Labor Code § 510 overtime (1.5× >8–12h, 2.0× >12h, 7th consecutive day, $1,352/week CA exempt floor) offline.",
+  "langs": ["en", "es", "zh-TW"],
+  "presets": {
+    "fed45h": {
+      "jurisdiction": "FEDERAL",
+      "hourlyRateUsd": "20.00",
+      "weeklyHours": "45.00",
+      "singleDayHours": "10.00",
+      "seventhDayWorked": "no",
+      "weeklySalaryUsd": "684.00",
+      "paystubPaidUsd": "900.00"
+    },
+    "fedExemptCheck": {
+      "jurisdiction": "FEDERAL",
+      "hourlyRateUsd": "20.00",
+      "weeklyHours": "45.00",
+      "singleDayHours": "9.00",
+      "seventhDayWorked": "no",
+      "weeklySalaryUsd": "600.00",
+      "paystubPaidUsd": "600.00"
+    },
+    "caDaily14h": {
+      "jurisdiction": "CA",
+      "hourlyRateUsd": "20.00",
+      "weeklyHours": "50.00",
+      "singleDayHours": "14.00",
+      "seventhDayWorked": "no",
+      "weeklySalaryUsd": "1200.00",
+      "paystubPaidUsd": "300.00"
+    },
+    "caSeventh10h": {
+      "jurisdiction": "CA",
+      "hourlyRateUsd": "22.00",
+      "weeklyHours": "48.00",
+      "singleDayHours": "10.00",
+      "seventhDayWorked": "yes",
+      "weeklySalaryUsd": "1400.00",
+      "paystubPaidUsd": "0.00"
+    }
+  },
+  "directoryNames": {
+    "en": "US Overtime & Tip Audit",
+    "zh-TW": "美國加班與小費薪資稽核",
+    "zh-CN": "美国加班与小费薪资核查",
+    "ja": "米国残業・チップ賃金監査",
+    "ko": "미국 초과근무·팁 임금 감사",
+    "es": "Auditoría Horas Extra y Propinas (EE. UU.)",
+    "pt": "Auditoria Horas Extras e Gorjetas (EUA)",
+    "fr": "Audit Heures Supp. et Pourboires (É.-U.)",
+    "de": "US-Überstunden- & Trinkgeld-Prüfer",
+    "it": "Verifica Straordinari e Mance (USA)",
+    "ru": "Аудит сверхурочных и чаевых (США)",
+    "tr": "ABD Fazla Mesai ve Bahşiş Denetimi",
+    "ar": "تدقيق العمل الإضافي والإكراميات (أمريكا)",
+    "hi": "अमेरिकी ओवरटाइम और टिप ऑडिट",
+    "bn": "মার্কিন ওভারটাইম ও টিপ অডিট",
+    "id": "Audit Lembur & Tip AS",
+    "vi": "Kiểm tra Làm thêm & Tiền boa (Mỹ)",
+    "th": "ตรวจสอบค่าล่วงเวลาและทิป (สหรัฐฯ)"
+  },
+  "lawScopeZh": "美國 2026 聯邦 FLSA 加班費（週逾 40 小時 1.5 倍、$684/週／$35,568/年 EAP 豁免薪資門檻）與加州 Labor Code § 510（日逾 8–12 小時 1.5 倍、逾 12 小時 2.0 倍、連續第 7 日規則與 $1,352/週加州豁免門檻）之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "美國 2026 FLSA 與加州加班費及 $684/週豁免薪資門檻即時稽核、情境預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（應付薪資、加班費、EAP 豁免狀態）與完整明細",
+  "phoneReasonZh": "行動裝置快速查核 2026 美國聯邦 FLSA 與加州加班費及 $684/週豁免薪資門檻",
+  "desktopReasonZh": "桌面瀏覽器核對 2026 DOL FLSA 與加州 DIR 加班明細並匯出 CSV 或列印 A4"
+}

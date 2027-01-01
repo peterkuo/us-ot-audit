@@ -1,23 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="US">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="FLSA & State Overtime Audit — audit weekly and daily US timecards, California 8h/12h/7th-day rules, meal penalties, and tip credit compliance locally offline.">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="description" content="Audit 2026 US Federal FLSA (1.5× over 40h/week, $684/week / $35,568/year EAP exempt salary floor) and California Labor Code § 510 overtime (1.5× >8–12h, 2.0× >12h, 7th consecutive day, $1,352/week CA exempt floor) offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="FLSA &amp; State Overtime Audit">
-  <meta property="og:description" content="Audit US weekly/daily timecards against federal FLSA, CA/NY/CO/NV/AK overtime rules, and tip credit compliance 100% locally.">
-  <title>FLSA &amp; State Overtime Audit</title>
+  <meta property="og:title" content="US Overtime &amp; Exempt Audit (2026)">
+  <meta property="og:description" content="Offline 2026 US Federal FLSA &amp; California Labor Code § 510 overtime calculator with $684/wk federal EAP exempt salary floor, CA daily 1.5×/2.0×, and 7th-day rules.">
+  <title>US Overtime &amp; Exempt Audit (2026)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
-  <script defer src="./audit-engine.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -25,230 +29,206 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main" data-text="skipToMain">Skip to calculator</a>
+  <main id="main">
     <header class="topbar">
-      <div class="title-group">
-        <strong dir="ltr">FLSA &amp; State Overtime Audit</strong>
-        <small id="version" dir="ltr"><span id="releaseTag">v001 · Beta</span> <span class="byline">by TaiOne</span></small>
+      <div class="brand">
+        <div class="title-row">
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <circle cx="12" cy="12" r="6" fill="none"></circle>
+            <path d="M12 8.5V12l2.5 1.8" fill="none"></path>
+          </svg>
+          <strong data-text="appName">US Overtime &amp; Exempt Audit 2026</strong>
+        </div>
+        <span class="sub" data-text="appSub">FLSA 1.5× &gt;40h · $684/wk EAP Floor · CA 8h/12h/7th-Day · $1,352/wk CA Floor</span>
       </div>
-      <button id="help" type="button" aria-label="Help &amp; Rules" aria-haspopup="dialog">?</button>
+      <div class="top-actions">
+        <label class="sr-only" for="langSelect" data-text="langLabel">Language</label>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="en" selected>EN</option>
+          <option value="es">ES</option>
+          <option value="zh-TW">繁體中文</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="us-ot-audit-offline.html" data-text="offlineSave" data-title="offlineTitle">Offline version</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">About</button>
+      </div>
     </header>
 
-    <p class="scope-note">US Federal (FLSA) &amp; State Rules · 100% Local Offline Estimate · Not Legal Advice</p>
-
-    <div class="preset-bar" aria-label="Quick scenarios and actions">
-      <button id="sampleCaMeal" type="button" class="pill-btn">CA 10h×5 + Meal</button>
-      <button id="sampleTipped" type="button" class="pill-btn">Tipped $2.13 (46h)</button>
-      <button id="sampleCaSeventh" type="button" class="pill-btn">CA 7th-Day + Bonus</button>
-      <button id="fillStandard" type="button" class="pill-btn">8h × 5</button>
-      <button id="clearCard" type="button" class="pill-btn danger-ghost" data-text="clear">Clear</button>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">2026 DOL FLSA (1.5× &gt;40h/wk · $684/wk / $35,568/yr EAP Floor) &amp; CA Lab. Code §§ 510, 515 (8h/12h/7th-Day · $16.90/hr)</span>
     </div>
 
-    <div class="workspace">
-      <section class="panel inputs-panel" aria-label="Pay rules and timecard">
-        <div class="card">
-          <div class="card-head">
-            <h2>Pay Rule &amp; Rates</h2>
-            <span id="ruleMinHint" class="muted-tag" dir="ltr">$16.90/hr floor</span>
-          </div>
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
 
-          <label class="field" for="jurisdiction">
-            <span>Jurisdiction</span>
-            <select id="jurisdiction" aria-label="Jurisdiction">
-              <option value="federal">Federal FLSA (Standard)</option>
-              <option value="ca">California (CA — 8h/12h/7th + Meals)</option>
-              <option value="ny_downstate">New York — NYC, Long Island &amp; Westchester</option>
-              <option value="ny_upstate">New York — Upstate (Remainder)</option>
-              <option value="co">Colorado (CO — 12h Daily / 40h Weekly)</option>
-              <option value="nv">Nevada (NV — 8h Daily if &lt; $18/hr)</option>
-              <option value="ak">Alaska (AK — 8h Daily / 40h Weekly)</option>
+    <section class="mobile-summary-strip" aria-label="Overtime Audit Summary">
+      <div class="ms-item"><span data-text="msPayDue">Pay Due</span><strong id="msPayDueVal">$950.00</strong></div>
+      <div class="ms-item"><span data-text="msOtPay">OT Pay</span><strong id="msOtPayVal">$150.00</strong></div>
+      <div class="ms-item"><span data-text="msExempt">EAP Floor</span><strong id="msExemptVal">Met</strong></div>
+    </section>
+
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">Pay Rule, Hours &amp; EAP Salary (2026)</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">Reset</button>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Quick scenarios">
+          <button type="button" class="chip" data-preset="fed45h" data-text="presetFed45">Fed 45h ($20)</button>
+          <button type="button" class="chip" data-preset="fedExemptCheck" data-text="presetExempt">$600/wk EAP Test</button>
+          <button type="button" class="chip" data-preset="caDaily14h" data-text="presetCa14">CA 14h Day</button>
+          <button type="button" class="chip" data-preset="caSeventh10h" data-text="presetCa7th">CA 7th-Day 10h</button>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field field-wide">
+            <label for="jurisdiction" data-text="lblJurisdiction">Jurisdiction (2026)</label>
+            <select id="jurisdiction" name="jurisdiction">
+              <option value="FEDERAL" data-text="optFed" selected>Federal FLSA (&gt;40h/wk)</option>
+              <option value="CA" data-text="optCa">California (8h/12h/7th)</option>
             </select>
-          </label>
-
-          <div class="two-col">
-            <label class="field" for="baseRate">
-              <span id="rateLabel">Base Hourly Rate ($/hr)</span>
-              <input id="baseRate" type="number" min="0" max="10000" step="0.01" inputmode="decimal" value="20">
-            </label>
-
-            <label class="field toggle-field" for="tippedToggle">
-              <span>Tipped Role</span>
-              <span class="switch-row">
-                <input id="tippedToggle" type="checkbox">
-                <span class="switch-label">Apply tip credit rules</span>
-              </span>
-            </label>
+            <small class="hint" data-text="hintJurisdiction">Federal audits weekly &gt;40h (1.5×) and $684/wk EAP floor; CA adds daily &gt;8h/12h, 7th-day, and $1,352/wk CA floor.</small>
           </div>
-
-          <div id="tippedFields" class="tipped-box" hidden>
-            <label class="field" for="tipsInput">
-              <span>Weekly Tips Reported ($)</span>
-              <input id="tipsInput" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="0">
-            </label>
-            <p id="tipRuleHint" class="inline-hint"></p>
+          <div class="field">
+            <label for="hourlyRateUsd" data-text="lblHourlyRate">Regular Hourly Rate ($/hr)</label>
+            <input id="hourlyRateUsd" name="hourlyRateUsd" type="text" inputmode="decimal" autocomplete="off" value="20.00">
+            <small class="hint" data-text="hintHourlyRate">Must be &gt; $0.00 (0.01–10,000.00 USD). Min wage: $7.25 Fed / $16.90 CA (2026).</small>
           </div>
-
-          <div class="two-col">
-            <label class="field" for="bonusInput">
-              <span>Non-Discretionary Bonus ($)</span>
-              <input id="bonusInput" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" value="0">
-            </label>
-            <label class="field" for="paidInput">
-              <span>Paystub Wages Paid ($)</span>
-              <input id="paidInput" type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="Optional">
-            </label>
+          <div class="field">
+            <label for="weeklyHours" data-text="lblWeeklyHours">Weekly Hours Worked</label>
+            <input id="weeklyHours" name="weeklyHours" type="text" inputmode="decimal" autocomplete="off" value="45.00">
+            <small class="hint" data-text="hintWeeklyHours">Total hours in workweek (0–168). Triggers FLSA 1.5× over 40h and CA 7th-day &gt;30h test.</small>
+          </div>
+          <div class="field">
+            <label for="singleDayHours" data-text="lblSingleDayHours">Single-Day Hours (CA)</label>
+            <input id="singleDayHours" name="singleDayHours" type="text" inputmode="decimal" autocomplete="off" value="10.00">
+            <small class="hint" data-text="hintSingleDayHours">Hours in one workday (0–24). CA pays 1.5× over 8–12h and 2.0× over 12h.</small>
+          </div>
+          <div class="field field-wide">
+            <label for="seventhDayWorked" data-text="lblSeventhDay">7th Consecutive Workday (CA)</label>
+            <select id="seventhDayWorked" name="seventhDayWorked">
+              <option value="no" data-text="optSeventhNo" selected>Standard workday (No)</option>
+              <option value="yes" data-text="optSeventhYes">7th consecutive day (Yes)</option>
+            </select>
+            <small class="hint" data-text="hintSeventhDay">In CA, first 8h on 7th consecutive day = 1.5×, &gt;8h = 2.0× (exempt if week ≤ 30h &amp; day ≤ 6h).</small>
+          </div>
+          <div class="field">
+            <label for="weeklySalaryUsd" data-text="lblWeeklySalary">Weekly Salary ($/wk EAP Test)</label>
+            <input id="weeklySalaryUsd" name="weeklySalaryUsd" type="text" inputmode="decimal" autocomplete="off" value="684.00">
+            <small class="hint" data-text="hintWeeklySalary">Tested against $684/wk ($35,568/yr) Federal EAP floor and $1,352/wk ($70,304/yr) CA floor.</small>
+          </div>
+          <div class="field">
+            <label for="paystubPaidUsd" data-text="lblPaystubPaid">Paystub Wages Paid ($)</label>
+            <input id="paystubPaidUsd" name="paystubPaidUsd" type="text" inputmode="decimal" autocomplete="off" value="0.00">
+            <small class="hint" data-text="hintPaystubPaid">Optional (0.00 = estimate only). Enter actual paystub gross to check underpayment.</small>
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-head">
-            <h2>Weekly Timecard (Mon–Sun)</h2>
-            <span id="totalHoursHead" class="muted-tag" dir="ltr">40h total</span>
-          </div>
-
-          <div id="timecardGrid" class="timecard-grid">
-            <div class="day-row">
-              <label class="day-name" for="dayHours0">Mon</label>
-              <input id="dayHours0" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Monday hours">
-              <button id="mealBtn0" class="meal-btn" type="button" aria-label="Monday missed meal penalties">0 meals</button>
-            </div>
-            <div class="day-row">
-              <label class="day-name" for="dayHours1">Tue</label>
-              <input id="dayHours1" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Tuesday hours">
-              <button id="mealBtn1" class="meal-btn" type="button" aria-label="Tuesday missed meal penalties">0 meals</button>
-            </div>
-            <div class="day-row">
-              <label class="day-name" for="dayHours2">Wed</label>
-              <input id="dayHours2" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Wednesday hours">
-              <button id="mealBtn2" class="meal-btn" type="button" aria-label="Wednesday missed meal penalties">0 meals</button>
-            </div>
-            <div class="day-row">
-              <label class="day-name" for="dayHours3">Thu</label>
-              <input id="dayHours3" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Thursday hours">
-              <button id="mealBtn3" class="meal-btn" type="button" aria-label="Thursday missed meal penalties">0 meals</button>
-            </div>
-            <div class="day-row">
-              <label class="day-name" for="dayHours4">Fri</label>
-              <input id="dayHours4" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="8" aria-label="Friday hours">
-              <button id="mealBtn4" class="meal-btn" type="button" aria-label="Friday missed meal penalties">0 meals</button>
-            </div>
-            <div class="day-row">
-              <label class="day-name" for="dayHours5">Sat</label>
-              <input id="dayHours5" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="0" aria-label="Saturday hours">
-              <button id="mealBtn5" class="meal-btn" type="button" aria-label="Saturday missed meal penalties">0 meals</button>
-            </div>
-            <div class="day-row">
-              <label class="day-name" for="dayHours6">Sun</label>
-              <input id="dayHours6" class="day-hours" type="number" min="0" max="24" step="0.25" inputmode="decimal" value="0" aria-label="Sunday hours">
-              <button id="mealBtn6" class="meal-btn" type="button" aria-label="Sunday missed meal penalties">0 meals</button>
-            </div>
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">Save in this browser</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">Clear saved data</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">Confirm clear?</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">Cancel</button>
           </div>
         </div>
       </section>
 
-      <section class="panel result-panel" aria-label="Audit findings">
-        <div class="card result-card">
-          <div class="card-head">
-            <span class="result-label">Lawful Employer Wages Due</span>
-            <span id="auditStatus" class="status-pill">Estimate</span>
-          </div>
-
-          <output id="lawfulDue" class="hero-amount" dir="ltr">$800.00</output>
-
-          <div id="deltaRow" class="delta-banner" hidden>
-            <span id="deltaLabel">Audit Difference</span>
-            <strong id="auditDelta" dir="ltr">$0.00</strong>
-          </div>
-
-          <div class="metrics-grid">
-            <div class="metric-cell">
-              <span class="metric-label">Regular / OT Hours</span>
-              <strong id="outHours" class="metric-val" dir="ltr">40h / 0h</strong>
-            </div>
-            <div class="metric-cell">
-              <span class="metric-label">Regular Rate</span>
-              <strong id="outRegRate" class="metric-val" dir="ltr">$20.00/hr</strong>
-            </div>
-            <div class="metric-cell">
-              <span class="metric-label">1.5× / 2.0× Premium</span>
-              <strong id="outOtPay" class="metric-val" dir="ltr">$0.00</strong>
-            </div>
-            <div class="metric-cell">
-              <span id="extraLabel" class="metric-label">Penalties / Make-Up</span>
-              <strong id="outExtras" class="metric-val" dir="ltr">$0.00</strong>
-            </div>
-          </div>
-
-          <ul id="flagsList" class="flags-list" aria-live="polite"></ul>
-
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">2026 Overtime &amp; Exempt Audit Results</h2>
           <div class="action-row">
-            <button id="copyAudit" type="button" class="primary-btn">
-              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              <span>Copy Audit Summary</span>
-            </button>
-            <button id="shareLink" type="button" class="secondary-btn">
-              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-              <span>Share Scenario</span>
-            </button>
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">Copy</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">Export CSV</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">Share</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">Print A4</button>
           </div>
+        </div>
 
-          <p class="disclaimer">For local estimation only — not formal legal or tax advice. Verify against paystubs and local city/county wage orders.</p>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiPayDue">Audited Pay Due</span>
+            <strong id="kpiPayDueVal" class="kpi-value">$950.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiOtPay">Overtime Pay (1.5× / 2×)</span>
+            <strong id="kpiOtPayVal" class="kpi-value">$150.00</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiFedExempt">Federal EAP ($684/wk)</span>
+            <strong id="kpiFedExemptVal" class="kpi-value">Met ($684+)</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiUnderpay">Paystub Shortfall</span>
+            <strong id="kpiUnderpayVal" class="kpi-value">$0.00</strong>
+          </div>
+        </div>
+
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">Itemized 2026 FLSA &amp; California Breakdown</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowFedReg">Federal Regular Pay (≤40h @ 1.0×)</dt><dd id="rowFedRegVal">—</dd></div>
+            <div><dt data-text="rowFedOt">Federal Weekly OT (&gt;40h @ 1.5×)</dt><dd id="rowFedOtVal">—</dd></div>
+            <div><dt data-text="rowFedTotal">Federal FLSA Weekly Total</dt><dd id="rowFedTotalVal">—</dd></div>
+            <div><dt data-text="rowCaReg">California Regular Pay (1.0×)</dt><dd id="rowCaRegVal">—</dd></div>
+            <div><dt data-text="rowCaOt15">California Daily / 7th-Day OT (1.5×)</dt><dd id="rowCaOt15Val">—</dd></div>
+            <div><dt data-text="rowCaOt20">California Double Time (2.0×)</dt><dd id="rowCaOt20Val">—</dd></div>
+            <div><dt data-text="rowCaTotal">California Single-Day Total</dt><dd id="rowCaTotalVal">—</dd></div>
+            <div><dt data-text="rowFedEap">Federal EAP Floor ($684/wk · $35,568/yr)</dt><dd id="rowFedEapVal">—</dd></div>
+            <div><dt data-text="rowFedShortfall">Federal EAP Weekly Shortfall</dt><dd id="rowFedShortfallVal">—</dd></div>
+            <div><dt data-text="rowCaEap">CA 2026 EAP Floor ($1,352/wk · $70,304/yr)</dt><dd id="rowCaEapVal">—</dd></div>
+            <div><dt data-text="rowAnnualSalary">Annualized Salary (52 weeks)</dt><dd id="rowAnnualSalaryVal">—</dd></div>
+            <div><dt data-text="rowMinWage">2026 Statutory Min Wage Check</dt><dd id="rowMinWageVal">—</dd></div>
+            <div><dt data-text="rowPaystubDiff">Paystub Audit Difference</dt><dd id="rowPaystubDiffVal">—</dd></div>
+          </dl>
+        </div>
+
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">Clipboard blocked — select and copy the text below:</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">Close</button>
+          </div>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
         </div>
       </section>
     </div>
+
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">Legal Basis (2026) &amp; Scope Limits</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://www.dol.gov/agencies/whd/overtime" target="_blank" rel="noopener noreferrer">U.S. DOL Wage and Hour Division — FLSA Overtime Pay (1.5× &gt;40h/wk &amp; $684/wk / $35,568/yr EAP Exempt Salary Floor)</a></li>
+        <li><a href="https://www.dir.ca.gov/dlse/faq_overtime.htm" target="_blank" rel="noopener noreferrer">California DIR — Overtime Rules (Daily 1.5× &gt;8–12h, 2.0× &gt;12h, 7th Consecutive Day, &amp; 2026 $16.90/hr Min Wage / $1,352/wk Exempt Floor)</a></li>
+      </ul>
+    </section>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-
-    <h3>How to audit a week</h3>
-    <p><strong>1. Pick your jurisdiction and rate.</strong> Choose Federal FLSA or a strict state rule, enter your hourly cash rate, and toggle <strong>Tipped Role</strong> if tips apply.</p>
-    <p><strong>2. Fill Mon–Sun hours.</strong> In California, tap the <strong>meal button</strong> beside any day where a meal break was missed, cut short, or taken late (cycles 0 → 1 → 2 penalties).</p>
-    <p><strong>3. Check hidden shortfalls.</strong> Enter any <strong>non-discretionary bonus</strong> (which raises the overtime regular rate) and optional <strong>paystub wages paid</strong> to spot exact underpayments.</p>
-
-    <h3>2026 Statutory Baselines &amp; Disclaimer</h3>
-    <p><strong>Federal FLSA (29 U.S.C. §§ 203(m), 207; 29 CFR §§ 531.60, 778.209):</strong> $7.25/hr floor, $2.13/hr tipped min cash ($5.12 max credit), 1.5× over 40h. Tipped OT cash rate uses <strong>1.5× full regular rate minus tip credit</strong> ($5.755/hr at $7.25), never 1.5× $2.13.</p>
-    <p><strong>California (Lab. Code §§ 351, 510, 1182.12, 226.7; Ferra v. Loews):</strong> $16.90/hr 2026 statewide floor, <strong>$0 tip credit</strong>, daily 1.5× (&gt;8h–12h) &amp; 2.0× (&gt;12h), non-pyramiding weekly 1.5× (&gt;40 straight-time hrs), 7th consecutive day (8h @ 1.5×, &gt;8h @ 2.0× unless ≤30h/wk and ≤6h/day), plus 1h regular-rate meal penalty.</p>
-    <p><strong>NY / CO / NV / AK:</strong> NY Hospitality Food Service (12 NYCRR § 146: $17.00/$11.35 NYC/LI/West., $16.00/$10.70 Upstate); CO COMPS Order ($15.16/$12.14, greater of &gt;12h/day or &gt;40h/wk); NV NRS 608.018 ($12.00 floor, daily &gt;8h OT if &lt; $18.00/hr, $0 credit); AK AS 23.10.060 ($14.00 eff. Jul 1, 2026, daily &gt;8h &amp; weekly &gt;40h, $0 credit).</p>
-    <p><strong>Disclaimer:</strong> All calculations run 100% locally in your browser for estimation only and do not constitute formal legal, payroll, or tax advice. Local city/county minimum wages (e.g., SF, LA, Seattle, Denver) or higher sector floors (e.g., CA fast food/healthcare) are not auto-applied unless entered as your rate.</p>
-
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">About</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">Close</button>
+    </div>
+    <p data-text="aboutBody"></p>
+    <p class="meta-line">Rule Set: <code>us-ot-audit-2026</code> · <span id="activeVersion">v004</span> · <a href="./LICENSE" dir="ltr">MIT License</a> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="us-ot-audit.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
+    <div class="update-row">
+      <span data-text="browserUpdates">Automatic online updates</span>
+      <button id="update" type="button" class="btn-sm" hidden data-text="checkUpdate">Check for updates</button>
+      <span id="updateStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div id="versions" hidden>
+      <p id="versionNotice"></p>
+      <div id="pastVersions"></div>
+      <button id="allVersions" type="button" class="btn-sm" hidden></button>
+    </div>
     <!-- /web:install -->
-    <footer>
-      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=us-ot-audit&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="undoClear" type="button" class="toast-undo" hidden>Undo</button>
-  </div>
 </body>
 </html>

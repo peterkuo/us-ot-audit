@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "us-ot-audit",
+  "defaultLang": "en",
+  "accent": "#0f766e",
+  "accentSoft": "#f0fdfa",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "64bb859a84cae2e4ddb6e33df8e7a1cbbe0027eba5fdb51c8ba974db7d5d6545",
+    "site.js": "21df0d0857f2de5265891d1b150933977773a400cfe9005606f5bebc333e5153",
+    "download.js": "682a9ef7fc035500a4e2ebc09feaf6d29f7e33b75cb926cfd99e908a9c8f84c1",
+    "style.css": "e08aa516695755d4378d8a67843fb65bbca44729a08509923f4e57b2fcf03d11"
+  }
+}

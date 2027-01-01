@@ -1,0 +1,79 @@
+{
+  "version": "1.1.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "US-OT-USD: Strict non-negative USD parser (0.00..1000000.00, 2 decimal places / cents, ungrouped, unsigned)",
+      "regional": true
+    },
+    "jurisdictionField": {
+      "kind": "field",
+      "basis": "Jurisdiction enum (FEDERAL / CA)",
+      "regional": true
+    },
+    "hourlyRateField": {
+      "kind": "field",
+      "basis": "Hourly rate in USD (0.01..10000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "weeklyHoursField": {
+      "kind": "field",
+      "basis": "Weekly hours worked (0.00..168.00, <=2dp)",
+      "regional": true
+    },
+    "singleDayHoursField": {
+      "kind": "field",
+      "basis": "Single-day hours worked (0.00..24.00, <=2dp)",
+      "regional": true
+    },
+    "seventhDayField": {
+      "kind": "field",
+      "basis": "7th consecutive workday toggle enum (no / yes)",
+      "regional": true
+    },
+    "weeklySalaryField": {
+      "kind": "field",
+      "basis": "Weekly salary for EAP exempt floor test (0.00..1000000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "paystubPaidField": {
+      "kind": "field",
+      "basis": "Paystub wages paid in USD (0.00..1000000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "fedExemptFloor684": {
+      "kind": "boundary",
+      "basis": "29 CFR 541.600 Federal EAP exempt salary floor $684.00/week ($35,568/yr): $683.99 -> false (non-exempt OT eligible); $684.00 -> true",
+      "regional": true
+    },
+    "fedWeekly40hThreshold": {
+      "kind": "boundary",
+      "basis": "FLSA 29 U.S.C. 207 weekly 40h threshold: <=40.00h -> 0 OT; 40.01h -> 0.01h (1 hundredth) @ 1.5x",
+      "regional": true
+    },
+    "caDaily8hThreshold": {
+      "kind": "boundary",
+      "basis": "CA Lab. Code 510 daily >8h (1.5x) & >12h (2.0x) at $20/hr: 8.00h=$160.00; 8.01h=$160.30; 12.01h=$280.40",
+      "regional": true
+    }
+  }
+}
